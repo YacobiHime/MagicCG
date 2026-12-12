@@ -1,0 +1,8 @@
+# Blender のバックアップ
+*.blend1
+*.blend2
+# Python
+__pycache__/
+*.pyc
+# 書き出し
+/render_out/
