@@ -7,6 +7,28 @@ import bpy
 import numpy as np
 
 
+def clear():
+    """開いているファイルの中身をすべて消す"""
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for c in list(bpy.data.collections):
+        bpy.data.collections.remove(c)
+    for blocks in (bpy.data.meshes, bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.node_groups,
+                   bpy.data.images, bpy.data.worlds):
+        for b in list(blocks):
+            blocks.remove(b)
+
+
+def forget_paths():
+    """ファイル一覧画面が覚えている個人フォルダの場所を、.blend に残さない"""
+    for sc in bpy.data.screens:
+        for area in sc.areas:
+            for sp in area.spaces:
+                if sp.type == "FILE_BROWSER" and sp.params:
+                    sp.params.directory = b"/" * 1000              # 前の文字列が後ろに残らないよう、全体を上書きする
+                    sp.params.directory = b"//"
+
+
 def new_scene(name):
     s = bpy.data.scenes.get(name) or bpy.data.scenes.new(name)
     return s

@@ -46,27 +46,6 @@ for _m in (kit, materials, scene, gate, mansion, plants, world):
     importlib.reload(_m)
 
 
-def clear():
-    for ob in list(bpy.data.objects):
-        bpy.data.objects.remove(ob, do_unlink=True)
-    for c in list(bpy.data.collections):
-        bpy.data.collections.remove(c)
-    for blocks in (bpy.data.meshes, bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.node_groups,
-                   bpy.data.images, bpy.data.worlds):
-        for b in list(blocks):
-            blocks.remove(b)
-
-
-def forget_paths():
-    """ファイル一覧画面が覚えている個人フォルダの場所を、.blend に残さない"""
-    for sc in bpy.data.screens:
-        for area in sc.areas:
-            for sp in area.spaces:
-                if sp.type == "FILE_BROWSER" and sp.params:
-                    sp.params.directory = b"/" * 1000              # 前の文字列が後ろに残らないよう、全体を上書きする
-                    sp.params.directory = b"//"
-
-
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=("gate", "mansion"))
@@ -78,7 +57,7 @@ def main(argv):
     ap.add_argument("--draft", action="store_true", help="木や葉を減らして早く確かめる")
     a = ap.parse_args(argv)
     t0 = time.time()
-    clear()
+    scene.clear()
     materials.SHADING = a.style
     M = materials.build()
     lib = plants.Library(M, draft=a.draft)
@@ -95,7 +74,7 @@ def main(argv):
     print("組み立て %.1f 秒" % (time.time() - t0))
     if a.save:
         os.makedirs(os.path.dirname(os.path.abspath(a.save)), exist_ok=True)
-        forget_paths()
+        scene.forget_paths()
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
     for s in done if a.render else []:
         scene.render_settings(s, a.samples)

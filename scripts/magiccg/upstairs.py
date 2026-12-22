@@ -1,0 +1,369 @@
+# -*- coding: utf-8 -*-
+"""2階：階段を上がった先のホール（モデルにした西洋館の2階ホール）・廊下（参考画像5）・寝室（参考画像6）。
+
+3本目の階段は2階ホールの東の端に着く。ホールの北は梁の下で廊下に開いていて、そこが廊下のほぼ中央に当たる。
+廊下は東西（X方向）に走り、奥（+Y）側に窓が並ぶ。
+"""
+
+import math
+
+import numpy as np
+
+from . import furniture as fu
+from .hall import CEIL, HX, WELL, Y3, rug
+from .hall import F2 as Z
+from .kit import Mesh
+from .parts import HANDRAIL, Wall, bar, bowl_lamp, bracket_iron, corbel, curtain, newel, sweep
+
+CY0, CY1 = 13.45, 15.45                  # 廊下の、手前と奥の壁（y）
+CX0, CX1 = -19.0, 13.0                   # 廊下の両端（x）
+CH = 3.72                                # 天井の高さ
+LX0, LX1, LY0, LY1 = -8.6, -HX, WELL[2], 11.75       # 2階ホール。LY1=廊下の手前の梁
+OPEN = (LX0 + .30, LX1 - .10)            # 廊下との間の開口（x）
+BED = (-13.9, -8.85, 6.80, 13.30)        # 寝室（x0, x1, y0, y1）
+
+
+def clip(poly, x0, x1, y0, y1):
+    """多角形を長方形で切り抜く"""
+    for ax, lim, s in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for p, q in zip(poly, poly[1:] + poly[:1]):
+            a, b = s * (p[ax] - lim), s * (q[ax] - lim)
+            if a >= 0:
+                out.append(p)
+            if a * b < 0:
+                k = a / (a - b)
+                out.append((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+        poly = out
+        if len(poly) < 3:
+            return None
+    return poly
+
+
+def herringbone(m, mat, x0, x1, y0, y1, z, w=.075, n=6, gap=.0015):
+    """矢羽張りの床。板1枚ずつを45°回して並べ、部屋の形に切り抜く"""
+    c, s = math.cos(math.pi / 4), math.sin(math.pi / 4)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    R = math.hypot(x1 - x0, y1 - y0) / 2 / w + 2 * n
+    for r in range(-int(R), int(R) + 1):
+        for k in range(-int(R / n) - 1, int(R / n) + 2):
+            for a, b, p, q in ((r + 2 * n * k, r, n, 1), (r - 1 + 2 * n * k, r, 1, n)):
+                if abs(a) > R + n or abs(b) > R + n:
+                    continue
+                g = gap / w
+                box = [(a + g, b + g), (a + p - g, b + g), (a + p - g, b + q - g), (a + g, b + q - g)]
+                poly = clip([(cx + w * (u * c - v * s), cy + w * (u * s + v * c)) for u, v in box], x0, x1, y0, y1)
+                if poly:
+                    t = m.jitter(.16, .06)
+                    m.add([(u, v, z) for u, v in poly], [list(range(len(poly)))], mat, t * (.88 if p > q else 1.06))
+
+
+def pilaster(w, x, h, W=.6, d=.10, mat="wood_cor", flutes=5, base=.95):
+    """縦みぞのある付け柱"""
+    a, b = x - W / 2, x + W / 2
+    w.rect(a, b, 0, h, 0, d, mat, None, .006)
+    w.rect(a - .02, b + .02, 0, base, 0, d + .025, mat, None, .008)
+    w.rect(a - .03, b + .03, base - .06, base, 0, d + .045, mat, None, .008)
+    w.rect(a - .03, b + .03, 0, .18, 0, d + .04, mat, None, .008)
+    w.rect(a - .02, b + .02, h - .14, h, 0, d + .03, mat, None, .008)
+    for k in range(flutes):
+        c = a + W * (k + 1) / (flutes + 1)
+        w.rect(c - W * .055, c + W * .055, base + .08, h - .22, d, d + .012, mat, None, .006)
+
+
+CROWN2 = [(0, -.36), (.030, -.36), (.030, -.325), (.012, -.315), (.012, -.235), (.032, -.215), (.045, -.18), (.10, -.095), (.15, -.055), (.15, -.03), (.175, -.03), (.175, 0)]
+
+
+# ------------------------------------------------------------------ 廊下
+WINDOWS = [10.1 - 3.5 * k for k in range(9)]
+
+
+def corridor(M, coll):
+    m = Mesh(seed=300)
+    D = "wood_cor"
+    m.box((CX0, CY0, Z - .05), (CX1, CY1, Z), M["carpet_cor"])
+    m.box((CX0, CY0, Z + CH), (CX1, CY1, Z + CH + .1), M["ceiling_cor"])
+    h = CH - .32
+    # 手前の壁（扉の並ぶ側）。壁の座標は x=-X
+    n = Wall(m, M, (0, CY0, Z), (-1, 0, 0))
+    doors = [(9.70, 10.52), (-11.60, -10.70), (-15.45, -14.55)]
+    n.fill(-CX1, -CX0, 0, CH, "plaster_cor", [(-b, -a, 0, 2.22) for a, b in doors] + [(-OPEN[1], -OPEN[0], 0, 3.0)])
+    for a, b in doors:
+        n.door(-b, -a, 0, 2.22, "wood_cor_door", rows=((.22, 1.10), (1.26, None)), w=.13, recess=.03, kr=.040)
+    piers = [10.89, 7.90, 4.40, .90, -2.45, -9.25, -12.75, -16.60]
+    solid = sorted([(-b - .16, -a + .16) for a, b in doors] + [(-OPEN[1] - .20, -OPEN[0] + .20)] + [(-x - .32, -x + .32) for x in piers])
+    x = -CX1
+    for a, b in solid + [(-CX0, -CX0)]:                          # 腰板
+        if a - x > .25:
+            n.wainscot(x, a, .95, max(1, int(round((a - x) / .75))), D, d=.03, base=.16)
+        x = b
+    for x in piers:
+        pilaster(n, -x, h)
+        if x < 9:
+            bracket_iron(n, -x, 2.22)
+    n.casing(-OPEN[1], -OPEN[0], 0, 3.0, D, .16, .05)
+    n.reveal(-OPEN[1], -OPEN[0], 0, 3.0, .15, D, bottom=False)
+    # 奥の壁（窓の側）。x=X
+    f = Wall(m, M, (0, CY1, Z), (1, 0, 0))
+    z0, z1, W = 1.02, 3.15, .875
+    f.fill(CX0, CX1, 0, CH, "plaster_cor_dark", [(c - W, c + W, z0, z1) for c in WINDOWS])
+    for c in WINDOWS:
+        a, b = c - W, c + W
+        f.reveal(a, b, z0, z1, .20, "paint_sill")
+        f.quad(a, b, z0, z1, "win_cor", -.185)
+        f.sash(a, b, z0, z1, 3, 3, "paint_sash", .045, .070, -.105, .05)
+        f.rect(a - .10, b + .10, z0 - .05, z0, -.02, .085, "paint_sill", None, .008)
+    f.wainscot(CX0, CX1, .97, 42, D, d=.03, base=.16)
+    for k in range(10):
+        x = 11.85 - 3.5 * k
+        if CX0 + .3 < x < CX1 - .3:
+            pilaster(f, x - .10, h, .56, .06)
+            bracket_iron(f, x - .26, 2.12)
+    for c in WINDOWS:
+        fu.radiator(f, c - .70, c - .02, .90, .15, "radiator_white" if c == WINDOWS[0] else "radiator", .04, .08, .085, square=True)
+    # 両端
+    e = Wall(m, M, (CX0, 0, Z), (0, 1, 0))
+    e.fill(CY0, CY1, 0, CH, "plaster_cor")
+    e.wainscot(CY0, CY1, .95, 3, D, d=.03, base=.16)
+    e.picture(14.05, 14.85, 1.35, 2.35, "gilt", "canvas_lake")
+    g = Wall(m, M, (CX1, 0, Z), (0, -1, 0))
+    g.fill(-CY1, -CY0, 0, CH, "plaster_cor", [(-14.95, -13.95, 0, 2.22)])
+    g.door(-14.95, -13.95, 0, 2.22, "wood_cor_door", w=.15)
+    sweep(m, [(CX0, CY0, Z + CH), (CX1, CY0, Z + CH), (CX1, CY1, Z + CH), (CX0, CY1, Z + CH)], CROWN2, M[D], closed=True)
+    m.to_object("Corridor_Walls", coll)
+
+    m = Mesh(seed=301)
+    k = 0
+    while 12.80 - 3.45 * k > CX0 + .5:
+        bowl_lamp(m, M, 12.80 - 3.45 * k, 14.50, Z + CH, .64, .18)
+        k += 1
+    m.to_object("Corridor_Lamps", coll)
+    m = Mesh(seed=302)
+    n.m = m
+    n.picture(-6.72, -5.42, 1.12, 2.42, "bronze", "canvas_hall", .08, .06)
+    n.picture(-3.10, -2.10, 1.20, 2.10, "gilt", "canvas_lake", .07, .05)
+    n.picture(-.10, 1.00, 1.20, 2.20, "gilt", "canvas_coast", .07, .05)
+    n.picture(13.45, 14.25, 1.25, 2.25, "gilt", "canvas_coast", .07, .05)
+    for x, w in ((6.05, 1.55), (2.65, 1.5), (-.75, 1.5), (-13.70, 1.2)):
+        fu.place(m, x, CY0 + .22, 90, Z)
+        fu.chest(m, M, w, .30, .48)
+    fu.place(m, 8.72, CY0 + .26, 90, Z, .78)
+    fu.plant_stand(m, M, 1.0)
+    fu.place(m, CX0 + .24, 14.45, 0, Z)
+    fu.console(m, M, .95, .38, .80, "wood_side")
+    fu.bouquet(m, M, .80, 5)
+    m.world()
+    m.to_object("Corridor_Furniture", coll)
+
+
+# ------------------------------------------------------------------ 2階ホールと、階段の吹き抜けの上半分
+def pierced_rail(m, M, a, b, h=1.0, mat="wood_hall2"):
+    """角穴を並べた透かし板の手すり。a→b は床の上の線（右手の側が室内）"""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L = np.linalg.norm(b - a)
+    w = Wall(m, M, a, b - a)
+    p, s = .250, .062
+    n = max(1, int(L / p))
+    p = L / n
+    holes = []
+    for k in range(n):
+        for q in (-1, 1):
+            x = p * (k + .5) + q * .047
+            for z in (.735, .245) + ((.641, .339) if k % 2 else ()):
+                holes.append((x - s / 2, x + s / 2, z - s / 2, z + s / 2))
+    w.fill(0, L, .10, .87, mat, holes, 0)
+    w.fill(0, L, .10, .87, mat, holes, -.034)
+    for q in holes:
+        w.reveal(*q, .034, mat)
+    for k in range(n + 1):                                       # 板の継ぎ目の押さえ
+        w.rect(max(p * k - .012, 0), min(p * k + .012, L), .10, .87, -.046, .012, mat, None, .004)
+    w.rect(0, L, .03, .12, -.062, .028, mat, None, .008)
+    w.rect(0, L, .85, .90, -.055, .021, mat, None, .006)
+    up = np.array([0, 0, 1.0])
+    off = np.cross(up, unit3(b - a)) * .017
+    bar(m, a + off + up * h, b + off + up * h, HANDRAIL, M[mat])
+
+
+def unit3(v):
+    return v / np.linalg.norm(v)
+
+
+def landing(M, coll):
+    m = Mesh(seed=310)
+    W, P, PL = "wood_hall2", "wood_panel", "plaster"
+    m.box((LX0, LY0, Z - .30), (LX1, CY0, Z - .004), M["joint"])
+    herringbone(m, M["herringbone"], LX0, LX1, LY0, CY0, Z)
+    m.box((-HX - .01, LY0, Z - .30), (-1.80, Y3 + .02, Z - .004), M["joint"])
+    herringbone(m, M["herringbone"], -HX, -1.86, LY0, Y3, Z)
+    m.to_object("Landing_Floor", coll)
+
+    m = Mesh(seed=311)
+    top = CH
+    kw = dict(d=.03, base=.17, field=P, rail=.17)
+    # 西の壁：8枚鏡板の扉が2つ
+    w = Wall(m, M, (LX0, 0, Z), (0, 1, 0))
+    doors = [(5.25, 6.15), (10.35, 11.25)]
+    w.fill(LY0, CY0, 0, top, PL, [(a, b, 0, 2.15) for a, b in doors])
+    x = LY0
+    for a, b in doors + [(CY0, CY0)]:
+        e = a - .13 if a < CY0 else a
+        w.wainscot(x, e, 1.20, max(1, int(round((e - x) / .42))), W, **kw)
+        x = b + .13
+    for a, b in doors:
+        w.door(a, b, 0, 2.15, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, d_case=.045)
+    # 南の壁：手すりの突き当たりの角に、欄間付きの扉
+    s = Wall(m, M, (0, LY0, Z), (-1, 0, 0))
+    da, db, dh, tr = 3.82, 4.70, 2.08, .42
+    s.fill(-WELL[1], -LX0, -.40, top, PL, [(da, db, 0, dh + tr + .06)])
+    s.door(da, db, 0, dh, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, transom=tr, d_case=.045)
+    s.quad(da, db, 0, dh + tr + .06, "wood_dark", -.12)
+    s.wainscot(1.86, da - .13, 1.20, 4, W, **kw)
+    s.wainscot(db + .13, -LX0, 1.20, 9, W, **kw)
+    Wall(m, M, (0, LY0 - .10, 0), (1, 0, 0)).fill(-HX, -1.69, Z - .40, CEIL + .02, PL)      # ホールの側から見える裏面
+    # 東の壁（吹き抜けの奥）と、廊下の手前
+    e = Wall(m, M, (LX1, 0, Z), (0, -1, 0))
+    e.fill(-CY0, -WELL[3], 0, top, PL)
+    e.wainscot(-CY0, -WELL[3], 1.20, 4, W, **kw)
+    nn = Wall(m, M, (0, CY0 - .15, Z), (1, 0, 0))
+    nn.fill(LX0, LX1, 0, top, PL, [(*OPEN, 0, 3.0)])
+    nn.casing(*OPEN, 0, 3.0, W, .14, .045)
+    # 梁と、溝の付いた持ち送り
+    zb = 2.92
+    m.box((LX0, LY1, Z + zb), (LX1, LY1 + .32, Z + top), M[PL])
+    for y, r in ((LY1, (1, 0, 0)), (LY1 + .32, (-1, 0, 0))):
+        q = Wall(m, M, (0, y, Z), r)
+        a, b = sorted((LX0 * r[0], LX1 * r[0]))
+        q.strip(a, b, zb, [(0, 0), (.02, .005), (.02, .035), (.008, .045), (.008, .07), (0, .078)], PL)
+        q.strip(a, b, zb + .30, [(0, 0), (.018, .008), (.018, .028), (0, .036)], PL)
+    for q, c in ((w, LY1 + .16), (e, -LY1 - .16)):
+        corbel(q, c, zb, .22, .62, .30, PL)
+        q.rect(c - .11, c + .11, 1.20, zb - .60, 0, .035, PL, None, .006)
+    # 吹き抜けの上半分：天窓の屋根に面した大きな窓
+    r = Wall(m, M, (WELL[1], 0, 0), (0, -1, 0))
+    win = [(-c - .62, -c + .62, CEIL + .42, Z + 3.29) for c in (5.55, 8.02, 10.50)]
+    r.fill(-WELL[3], -WELL[2], CEIL, Z + top, PL, win)
+    for a, b, c, d in win:
+        r.reveal(a, b, c, d, .16, W)
+        r.quad(a, b, c, d, "win_well", -.15)
+        r.sash(a, b, c, d, 2, [.62, .81], W, .035, .06, -.08, .045)
+        r.casing(a, b, c, d, W, .10, .03, foot=False)
+        r.rect(a - .13, b + .13, c - .06, c, 0, .08, W, None, .008)
+    r.strip(-WELL[3], -WELL[2], CEIL - .02, [(0, 0), (.03, .01), (.03, .06), (.01, .08), (0, .09)], W)
+    q = Wall(m, M, (0, WELL[3], 0), (1, 0, 0))
+    q.fill(-HX, WELL[1], CEIL - .02, Z + top, PL)
+    q.strip(-HX, WELL[1], CEIL - .02, [(0, 0), (.03, .01), (.03, .06), (.01, .08), (0, .09)], W)
+    m.box((-HX - .10, WELL[3], Z - .02), (-HX, CY0, Z + top), M[PL])
+    # 天井：段の付いた回り縁と、繰形の枠
+    c = Wall(m, M, (0, 0, Z + top), (1, 0, 0), up=(0, -1, 0))
+    c.fill(LX0, WELL[1], -CY0, -LY0, PL)
+    cove = [(0, -.42), (.03, -.42), (.03, -.38), (.015, -.37), (.015, -.30), (.06, -.27), (.06, -.23), (.12, -.17), (.19, -.13), (.19, -.10), (.27, -.10), (.27, -.05), (.34, -.05), (.34, 0)]
+    sweep(m, [(LX0, LY0, Z + top), (WELL[1], LY0, Z + top), (WELL[1], LY1, Z + top), (LX0, LY1, Z + top)], cove, M[PL], closed=True)
+    line = [(0, 0), (.006, .022), (.030, .030), (.048, .022), (.054, 0)]
+    for o in (.55, .75):
+        c.loops(LX0 + o, WELL[1] - o, -LY1 + o, -LY0 - o, line, PL)
+    m.lathe([(.34, 0), (.34, -.012), (.30, -.025), (.27, -.016), (.20, -.02), (.17, -.045), (.10, -.05), (.07, -.03), (.001, -.03)], M[PL], (-5.6, 8.1, Z + top), seg=48)
+    m.to_object("Landing_Walls", coll)
+
+    m = Mesh(seed=312)
+    y0, y1 = Y3 + .05, WELL[3] - .10
+    pierced_rail(m, M, (LX1 + .02, y1, Z), (LX1 + .02, y0, Z))
+    m.box((LX1 - .06, y0 - .1, Z - .05), (LX1 + .09, WELL[3], Z + .025), M[W], None, .008)
+    newel(m, M, LX1 + .02, y0 - .06, Z, Z + 1.30, .085, W)
+    newel(m, M, LX1 + .02, WELL[3] - .07, Z, Z + 1.30, .085, W)
+    m.to_object("Landing_Railing", coll)
+
+    m = Mesh(seed=313)
+    s.m = w.m = m
+    fu.place(m, -6.75, LY0 + .42, 90, Z)
+    fu.bench(m, M, 2.2, W)
+    for y, cl in ((7.15, "brocade"), (8.15, "cushion_g"), (9.15, "brocade")):
+        fu.place(m, LX0 + .50, y, 0, Z)
+        fu.armchair_arts(m, M, .70, .72, "wood_mid", cl)
+    m.world()
+    s.picture(5.15, 6.15, 1.55, 2.30, "gilt", "canvas_lake")
+    s.picture(7.05, 7.75, 1.50, 2.45, "gilt", "canvas_coast")
+    w.picture(7.65, 8.65, 1.60, 2.35, "gilt", "canvas_lake")
+    rug(m, M, -7.10, -4.35, 6.05, 10.17, "rug_red", Z)
+    fu.chandelier(m, M, -5.6, 8.1, Z + CH - .03, .98, (6,), (.40,), (-.02,), .095, "iron_black", "glass_shade", (-.75,))
+    m.to_object("Landing_Furniture", coll)
+
+
+# ------------------------------------------------------------------ 寝室
+def bedroom(M, coll):
+    x0, x1, y0, y1 = BED
+    H = 3.0
+    m = Mesh(seed=320)
+    m.box((x0, y0, Z - .05), (x1, y1, Z - .003), M["joint"])
+    n = 34                                                       # 床板（窓に向かって張る）
+    for k in range(n):
+        a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+        cut = [y0] + sorted(y0 + (y1 - y0) * v for v in m.rng.uniform(.1, .9, 2)) + [y1]
+        for c, d in zip(cut, cut[1:]):
+            m.add([(b - .0015, c, Z), (b - .0015, d - .002, Z), (a + .0015, d - .002, Z), (a + .0015, c, Z)], [(0, 1, 2, 3)], M["wood_floor"], m.jitter(.13, .04))
+    m.to_object("Bedroom_Floor", coll)
+    m = Mesh(seed=321)
+    P, D = "plaster_bed", "wood_cab"
+    base = [(.022, 0), (.022, .11), (.014, .13), (0, .14)]
+    e = Wall(m, M, (x1, 0, Z), (0, -1, 0))                        # 東（ベッドの脇。作り付けの戸棚）
+    e.fill(-y1, -y0, 0, H, P)
+    e.strip(-y1, -y0, 0, base, "wood_dark")
+    s = Wall(m, M, (0, y0, Z), (-1, 0, 0))                        # 南（窓）
+    wa, wb, wz0, wz1 = 9.985, 11.024, .62, 2.70
+    s.fill(-x1, -x0, 0, H, P, [(wa, wb, wz0, wz1)])
+    s.strip(-x1, -x0, 0, base, "wood_dark")
+    w = Wall(m, M, (x0, 0, Z), (0, 1, 0))
+    w.fill(y0, y1, 0, H, P)
+    w.strip(y0, y1, 0, base, "wood_dark")
+    q = Wall(m, M, (0, y1, Z), (1, 0, 0))
+    q.fill(x0, x1, 0, H, P, [(-11.60, -10.70, 0, 2.15)])
+    q.door(-11.60, -10.70, 0, 2.15, D, w=.11)
+    q.strip(x0, -11.73, 0, base, "wood_dark")
+    q.strip(-10.57, x1, 0, base, "wood_dark")
+    m.box((x0, y0, Z + H), (x1, y1, Z + H + .1), M[P])
+    sweep(m, [(x0, y0, Z + H), (x1, y0, Z + H), (x1, y1, Z + H), (x0, y1, Z + H)], [(0, -.10), (.02, -.10), (.03, -.06), (.08, -.02), (.08, 0)], M[P], closed=True)
+    # 両開きの窓：下は木の腰、上はガラス
+    s.reveal(wa, wb, wz0, wz1, .16, D)
+    s.quad(wa, wb, wz0, wz1, "win_bed", -.15)
+    s.rect(wa, wb, wz0, .80, -.13, -.03, D, None, .006)
+    s.rect(wa - .06, wb + .06, wz0 - .05, wz0 + .02, 0, .05, D, None, .008)
+    s.casing(wa, wb, wz0, wz1, D, .07, .02, foot=False)
+    mid = (wa + wb) / 2
+    for a, b in ((wa, mid - .012), (mid + .012, wb)):
+        s.sash(a, b, .80, wz1, 1, [.32, .62], D, .022, .058, -.05, .045)
+    s.rect(mid - .032, mid + .032, .80, wz1, -.09, -.02, D, None, .008)
+    s.rect(mid - .008, mid + .008, 1.05, 1.62, -.02, .0, "brass", None, .003)                  # 上げ落としの錠
+    s.rect(mid - .02, mid + .05, 1.28, 1.31, -.02, .015, "brass", None, .003)
+    m.to_object("Bedroom_Walls", coll)
+
+    m = Mesh(seed=322)
+    yc = y0 + .13                                                # カーテン
+    curtain(m, M, (-wa + .28, yc, Z), (-mid + .02, yc, Z), Z + .50, Z + 2.86, "curtain_green", 9, .032, (Z + 1.34, 0, .30), 1, seed=2)
+    curtain(m, M, (-wb - .30, yc, Z), (-mid - .02, yc, Z), Z + .44, Z + 2.86, "curtain_green", 9, .032, (Z + 1.34, 0, .30), -1, seed=5)
+    m.tube([(-wa + .42, yc, Z + 2.88), (-wb - .42, yc, Z + 2.88)], .016, M["brass_old"], sides=8)
+    for x, sg in ((-wa + .15, 1), (-wb - .17, -1)):
+        a = np.linspace(0, 2 * np.pi, 21)
+        m.tube(np.stack([x + np.cos(a) * .115, yc + np.sin(a) * .065, Z + 1.34 + .02 * np.cos(a) * sg], 1), .016, M["curtain_green"], sides=6)
+    m.to_object("Bedroom_Curtains", coll)
+
+    m = Mesh(seed=323)
+    e.m = s.m = m
+    fu.cabinet_doors(e, -9.73, -8.43, .81, 1.86, D)
+    fu.place(m, -9.51, 9.59, 90, Z)
+    fu.brass_bed(m, M)
+    m.to_object("Bedroom_Bed", coll)
+    m = Mesh(seed=324)
+    fu.place(m, -9.51, 9.59, 90, Z)
+    fu.bedspread(m, M)
+    m.world()
+    m.to_object("Bedroom_Bedspread", coll)
+    m = Mesh(seed=325)
+    fu.place(m, -10.72, 8.23, 20, Z)
+    fu.round_table(m, M)
+    fu.place(m, -11.17, 9.50, 24, Z, .86)
+    fu.bentwood_chair(m, M)
+    m.world()
+    s.m = m
+    fu.radiator(s, 11.20, 12.75, .62, .20, "radiator_plum", .05, .09, .112, square=True)
+    s.rect(11.12, 12.86, .63, .665, 0, .30, "wood_dark", None, .006)
+    s.rect(11.08, 12.90, 0, .05, 0, .33, "wood_dark", None, .006)
+    m.to_object("Bedroom_Furniture", coll)
