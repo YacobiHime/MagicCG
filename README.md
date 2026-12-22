@@ -31,8 +31,10 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 コマンドラインでも使えます。
 
 ```
-blender -b -P scripts/build_scene.py -- --save blend/scene_v2.blend --render render_out
+blender -b -P scripts/build_scene.py -- --save render_out/scene_v2.blend --render render_out
 ```
+
+`render_out/` は Git の対象外です。普段はスクリプトだけをコミットし、容量の大きい `blend/scene_v2.blend` は節目にだけ更新します（そのため、スクリプトより古いことがあります）。
 
 | オプション | 内容 |
 |---|---|

@@ -6,7 +6,7 @@
     Gate_View     … 門の正面から、丘の上の洋館を見上げる構図（参考画像1・3）
     Mansion_View  … 前庭から洋館を見る構図（参考画像2）
 使い方（コマンドライン）
-  blender -b -P scripts/build_scene.py -- --save blend/scene_v2.blend
+  blender -b -P scripts/build_scene.py -- --save render_out/scene_v2.blend
   オプション: --style toon  --only gate|mansion  --render 出力先フォルダ  --percent 50  --samples 32
 注意: 実行すると、いま開いているファイルの中身はすべて消える。
 """
