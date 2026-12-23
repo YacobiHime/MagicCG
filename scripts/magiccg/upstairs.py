@@ -89,7 +89,7 @@ def corridor(M, coll):
     doors = [(9.70, 10.52), (-11.60, -10.70), (-15.45, -14.55)]
     n.fill(-CX1, -CX0, 0, CH, "plaster_cor", [(-b, -a, 0, 2.22) for a, b in doors] + [(-OPEN[1], -OPEN[0], 0, 3.0)])
     for a, b in doors:
-        n.door(-b, -a, 0, 2.22, "wood_cor_door", rows=((.22, 1.10), (1.26, None)), w=.13, recess=.03, kr=.040)
+        n.door(-b, -a, 0, 2.22, "wood_cor_door", rows=((.22, 1.10), (1.26, None)), w=.13, recess=.03, kr=.040, key="bedroom" if a == -11.60 else None)
     piers = [10.89, 7.90, 4.40, .90, -2.45, -9.25, -12.75, -16.60]
     solid = sorted([(-b - .16, -a + .16) for a, b in doors] + [(-OPEN[1] - .20, -OPEN[0] + .20)] + [(-x - .32, -x + .32) for x in piers])
     x = -CX1
@@ -316,7 +316,7 @@ def bedroom(M, coll):
     w.strip(y0, y1, 0, base, "wood_dark")
     q = Wall(m, M, (0, y1, Z), (1, 0, 0))
     q.fill(x0, x1, 0, H, P, [(-11.60, -10.70, 0, 2.15)])
-    q.door(-11.60, -10.70, 0, 2.15, D, w=.11)
+    q.door(-11.60, -10.70, 0, 2.15, D, w=.11, key="bedroom_in")
     q.strip(x0, -11.73, 0, base, "wood_dark")
     q.strip(-10.57, x1, 0, base, "wood_dark")
     m.box((x0, y0, Z + H), (x1, y1, Z + H + .1), M[P])

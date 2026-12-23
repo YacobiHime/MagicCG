@@ -523,12 +523,12 @@ def build(M, coll, root=None):
     return obs
 
 
-def terrace(M, coll, root=None):
-    """前庭に面した石積みのテラスと階段"""
+def terrace(M, coll, root=None, left=-26.0, yf=-6.0, x_corner=6.8, steps=(-2.4, 1.76), depth=16.0, back=(0, 9, 0), ends=None):
+    """前庭に面した石積みのテラスと階段。left〜x_corner=左右の端、steps=階段の左右、back=床の奥の端（階段の正面・右・左）、
+    ends=(左の石積みの奥行き, 右奥の石積みの長さ)。None なら左と奥には積まない"""
     m = Mesh(seed=110)
     r = m.rng
-    yf = -6.0
-    x_corner, s0, s1 = 6.8, -2.4, 1.76
+    s0, s1 = steps
     X = (1, 0, 0)
 
     def rubble(o, u, L, z0, z1):
@@ -559,7 +559,10 @@ def terrace(M, coll, root=None):
             x = b
         m.world()
 
-    for (o, u, L) in (((s1, yf, 0), X, x_corner - s1), ((-26.0, yf, 0), X, 26.0 + s0), ((x_corner, yf, 0), (0, 1, 0), 16.0)):
+    for (o, u, L) in (((s1, yf, 0), X, x_corner - s1), ((left, yf, 0), X, s0 - left), ((x_corner, yf, 0), (0, 1, 0), depth)):
+        rubble(o, u, L, COURT, -.26)
+        coping(o, u, L, 0.0)
+    for (o, u, L) in () if ends is None else (((left, yf + ends[0], 0), (0, -1, 0), ends[0]), ((x_corner, yf + depth, 0), (-1, 0, 0), ends[1])):
         rubble(o, u, L, COURT, -.26)
         coping(o, u, L, 0.0)
     # 階段の脇の壁
@@ -576,7 +579,7 @@ def terrace(M, coll, root=None):
             m.box((x, y, z - .3), (b - .01, y + .9, z + r.uniform(-.01, .01)), M["coping"], m.jitter(.12), bevel=.025)
             x = b
     # 床
-    m.box((s0, yf + 1.7, -.5), (s1, 0, -.02), M["coping"], .85)
-    m.box((s1, yf + .5, -.5), (x_corner - .3, 9, -.03), M["soil_dry"], (0, .5, 0))
-    m.box((-26, yf + .5, -.5), (s0, 0, -.03), M["soil_dry"], (0, .5, 0))
+    m.box((s0, yf + 1.7, -.5), (s1, back[0], -.02), M["coping"], .85)
+    m.box((s1, yf + .5, -.5), (x_corner - .3, back[1], -.03), M["soil_dry"], (0, .5, 0))
+    m.box((left, yf + .5, -.5), (s0, back[2], -.03), M["soil_dry"], (0, .5, 0))
     return m.to_object("Terrace", coll, root)

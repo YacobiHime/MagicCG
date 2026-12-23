@@ -118,7 +118,7 @@ def shell(M, coll):
     w.fill(Y0, Y1, 0, H, W, [(da, db, 0, DOOR_H)], -.02)
     papered(w, Y0, Y1, [(da - .12, db + .12, .70, DOOR_H + .14)])
     band(w, Y0, da - .13)
-    w.door(da, db, 0, DOOR_H, W, w=.12, recess=.06)
+    w.door(da, db, 0, DOOR_H, W, w=.12, recess=.06, key="living_in")
     w.wainscot(Y0, da - .13, .73, 6, W, **wain)
     w.wainscot(db + .13, Y1, .73, 1, W, **wain)
     cornice(m, M, [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)])

@@ -12,6 +12,7 @@ import numpy as np
 
 from . import furniture as fu
 from .kit import Mesh, catmull
+from . import parts
 from .parts import Wall, balustrade, board, bowl_lamp, bracket_pair, corbel, flight, newel, scroll, soffit, sweep
 
 HX = 3.2                       # ホールの半幅
@@ -133,7 +134,7 @@ def shell(M, coll):
             if not (sx > 0 and y > 8.3):
                 w.rect(p, q, 0, .17, 0, .075, "wood_dark", None, .006)
         # 扉・三角のペディメント
-        w.door(da, db, 0, DOOR_H, "wood_door", knob="r" if sx < 0 else "l", case=False, recess=.10)
+        w.door(da, db, 0, DOOR_H, "wood_door", knob="r" if sx < 0 else "l", case=False, recess=.10, key="living" if sx > 0 else None)
         xm = (da + db) / 2
         w.rect(xm - .40, xm + .40, 2.28, 2.34, 0, .09, P, None, .006)
         w.rect(xm - .38, xm + .38, 2.22, 2.28, 0, .055, P, None, .006)
@@ -457,18 +458,10 @@ def front(M, coll):
     m.world()
     fanlight(w, 0, zf, rf)
     w.quad(-rf - .05, rf + .05, zf, zf + rf + .05, "win_door", -.10)
-    for s in (-1, 1):
-        x0, x1 = sorted((s * .006, s * W2))
-        gx = sorted((s * .20, s * 1.035))
-        gz = (1.13, 2.06)
-        pn = (*sorted((s * .17, s * 1.0)), .23, .86)
-        w.fill(x0, x1, 0, Hd, D, [(*gx, *gz), pn], d=-.05)
-        w.panel(*pn, D, -.05, .02, .035)
-        w.loops(gx[0] - .035, gx[1] + .035, gz[0] - .035, gz[1] + .035, [(0, -.05), (.004, -.03), (.020, -.03), (.035, -.06)], D)
-        w.quad(gx[0] - .03, gx[1] + .03, gz[0] - .03, gz[1] + .03, "win_door", -.10)
-        ring_grid(w, *gx, *gz, 4, 4)
-        w.knob(s * .075, .98, -.05)
-    w.rect(-.02, .02, 0, Hd, -.05, -.03, D, None, .006)
+    if "front" not in parts.OPEN:
+        for s in (-1, 1):
+            front_leaf(w, s)
+        w.rect(-.02, .02, 0, Hd, -.05, -.03, D, None, .006)
     m.to_object("Entrance_Porch", coll)
     m = Mesh(seed=232)
     fu.place(m, -1.55, -2.55, 25)
@@ -477,6 +470,20 @@ def front(M, coll):
     fu.porch_chair(m, M)
     m.world()
     m.to_object("Entrance_Chairs", coll)
+
+
+def front_leaf(w, s, W2=1.125, Hd=2.20, D="wood_dark"):
+    """玄関扉の片側。s=-1/1 で壁の座標の左右。室内の面が d=-.05、ガラスが d=-.10"""
+    x0, x1 = sorted((s * .006, s * W2))
+    gx = sorted((s * .20, s * 1.035))
+    gz = (1.13, 2.06)
+    pn = (*sorted((s * .17, s * 1.0)), .23, .86)
+    w.fill(x0, x1, 0, Hd, D, [(*gx, *gz), pn], d=-.05)
+    w.panel(*pn, D, -.05, .02, .035)
+    w.loops(gx[0] - .035, gx[1] + .035, gz[0] - .035, gz[1] + .035, [(0, -.05), (.004, -.03), (.020, -.03), (.035, -.06)], D)
+    w.quad(gx[0] - .03, gx[1] + .03, gz[0] - .03, gz[1] + .03, "win_door", -.10)
+    ring_grid(w, *gx, *gz, 4, 4)
+    w.knob(s * .075, .98, -.05)
 
 
 def etched(w, x0, x1, z0, z1, d, mat="etch"):

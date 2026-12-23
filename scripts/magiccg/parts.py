@@ -12,6 +12,10 @@ import numpy as np
 from .kit import catmull, unit
 
 
+# 開けておく扉の {名前: 見込みの奥行き}。ここにある開口には扉板を作らない（house.py が、動かせる扉を別に置く）。ふだんは空
+OPEN = {}
+
+
 # ------------------------------------------------------------------ 壁面
 class Wall:
     def __init__(self, m, M, o, right, up=(0, 0, 1)):
@@ -149,11 +153,17 @@ class Wall:
                 self.rect(a, b, z0, z0 + .2, 0, d + .024, mat, tint, .005)
 
     def door(self, x0, x1, z0, z1, mat, rows=((.24, 1.0), (1.12, 1.62), (1.74, None)), recess=.07, w=.12, knob="r",
-             transom=0.0, tint=None, case=True, brass="brass", d_case=.035, kr=.028):
-        """鏡板の扉（既定は6枚鏡板）。z1=扉の上端。transom>0 で上にガラスの欄間。壁の穴は開口全体に開けておく"""
+             transom=0.0, tint=None, case=True, brass="brass", d_case=.035, kr=.028, key=None):
+        """鏡板の扉（既定は6枚鏡板）。z1=扉の上端。transom>0 で上にガラスの欄間。壁の穴は開口全体に開けておく。
+        key=OPEN に登録すると扉板を作らない開口の名前"""
         top = z1 + (transom + .06 if transom else 0)
         if case:
             self.casing(x0, x1, z0, top, mat, w, d_case, tint)
+        if key in OPEN:
+            if OPEN[key]:
+                self.reveal(x0, x1, z0, top, OPEN[key], mat, bottom=False, tint=tint)
+                self.rect(x0, x1, z0 - .02, z0 + .006, -OPEN[key], 0, self._m(mat), .7)
+            return
         self.reveal(x0, x1, z0, top, recess + .01, mat, bottom=False, tint=tint)
         self.rect(x0, x1, z0 - .02, z0 + .006, -recess - .02, 0, self._m(mat), .7)          # くつずり
         st, W = .105, x1 - x0
