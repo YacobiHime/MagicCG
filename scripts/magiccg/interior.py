@@ -214,6 +214,14 @@ def cycles(scene, samples=160):
     c.device = "GPU"
     c.samples, c.use_denoising, c.denoising_use_gpu = samples, True, True
     c.adaptive_threshold = .02
+    # ビューポート（レンダー表示）：少ないサンプルでノイズ除去し、視点を動かしてもドット状にならないようにする
+    c.preview_samples = 64
+    c.use_preview_adaptive_sampling = True
+    c.use_preview_denoising = True
+    c.preview_denoiser = "AUTO"                                   # GPU（NVIDIA）なら OptiX、なければ OpenImageDenoise
+    c.preview_denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    c.preview_denoising_start_sample = 1
+    c.preview_denoising_use_gpu = True
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 7, 4, 4, 4, 24
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect = 4.0
