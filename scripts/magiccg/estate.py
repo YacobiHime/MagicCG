@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""合体版のシーン「House」：洋館（house.py）・内観の部屋・敷地・昼の光・見て回るためのカメラ。
+"""合体版のシーン「House」：洋館（house.py）・内観の部屋・敷地・門からの坂道（drive.py）・昼の光・見て回るためのカメラ。
 
 外観の2つの構図とちがい、特定のカメラに合わせず、敷地のどこから見ても成り立つように作る。
 部屋の光は、本物の窓から入る日差しと空に、窓ぎわの補助の光を足している。
@@ -7,25 +7,37 @@
 
 import math
 
+import bpy
 import numpy as np
 
-from . import hall, house, interior, living, mansion, parts, scene, upstairs
+from . import drive, hall, house, interior, living, mansion, parts, scene, upstairs
 from . import materials as mt
 from .kit import Mesh, collection, srgb, unit
 from .plants import grass_blades, leaf_quads, seed_heads
-from .world import inside, smooth
+from .world import inside
 
 F2 = hall.F2
 FRONT_EDGE = -8.6                                         # テラスの正面
 STEPS = (-1.9, 1.9)
 CORNER = 21.6
 
-PAVED = np.array([(-2.3, -8.3), (2.3, -8.3), (3.0, -10.6), (8.0, -13.6), (20.0, -17.0), (46.0, -24.0), (46.0, -31.0), (18.0, -23.6), (6.0, -19.6), (-4.0, -18.4),
+PAVED = np.array([(-2.3, -8.3), (2.3, -8.3), (3.0, -10.6), (8.0, -13.6), (20.0, -17.0), (36.5, -21.6), (37.5, -28.4), (18.0, -23.6), (6.0, -19.6), (-4.0, -18.4),
                   (-24.0, -19.4), (-60.0, -24.0), (-60.0, -17.0), (-24.0, -14.0), (-7.0, -13.0), (-3.0, -10.6)], float)
 FOOT = (house.LEFT[0] - .4, CORNER, FRONT_EDGE, house.NORTH + .4)    # 建物とテラスの範囲
 
-# 見て回るカメラ： 位置、向き（+Y から左へ何度）、焦点距離（横1600 px での px）、地平線の高さ（px）
+# 見て回るカメラ： 位置、向き（+Y から左へ何度）、焦点距離（px）、地平線の高さ（px）。画像の大きさは SIZE（書いてない所は 1600×960）
+SIZE = {"gate": (1296, 1856)}                             # 門のイメージ画像と同じ縦長
+
+
+def _drive(x, y, turn, h=1.55):
+    """坂道の途中のカメラ。x, y と turn は門の座標（turn=0 で洋館の方を向く）"""
+    return (*(float(v) for v in drive.to_world(x, y)), float(drive.ground(x, y)) + h), drive.VIEW + turn
+
+
 VIEWS = {
+    "gate": (*_drive(0, -drive.CAM, 0, drive.EYE_H), drive.F_PX, drive.H0),
+    "path": (*_drive(.1, 6.0, 2.0), 1150, 560),
+    "arrival": (*_drive(.6, 80.0, 4.0), 1000, 610),
     "front": ((31.0, -29.5, -.75), 37.0, 1500, 790),
     "approach": ((1.6, -21.5, -.55), 4.0, 1350, 760),
     "door": ((.55, -8.9, 1.55), 3.0, 1050, 560),
@@ -42,31 +54,36 @@ VIEWS = {
 
 # ------------------------------------------------------------------ 地面
 def ground_h(x, y):
-    """地面の高さ。建物のまわりは平らで、正面はゆるく下り、奥と左右の遠くは丘になる"""
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    z = mansion.COURT + .04 * np.sin(x * .5) * np.cos(y * .43)
-    z = z - np.clip(-9.8 - y, 0, 14) * .06
-    z = z + 3.5 * smooth(24, 62, y) + 2.6 * smooth(34, 72, np.abs(x)) - 1.2 * smooth(-40, -80, y)
-    return z
+    """地面の高さ。建物のまわりは平らで、右ななめ前は丘のふもとの門まで下り、奥と左右の遠くは丘になる"""
+    return drive.height(x, y)
 
 
 def grow_area(x, y, pad=.0):
     """草や木を植えてよい所（建物とテラスの外で、石畳でない）"""
     a, b, c, d = FOOT
     house_ = (x > a - pad) & (x < b + pad) & (y > c - pad) & (y < d + pad)
-    return ~house_ & ~inside(PAVED, x, y)
+    return ~house_ & ~inside(PAVED, x, y) & ~drive.blocked(*drive.to_local(x, y), pad)
 
 
-def ground(M, coll):
-    m = Mesh(seed=600)
-    ax = np.r_[np.arange(-120, -40, 4.0), np.arange(-40, 48, .8), np.arange(48, 121, 4.0)]
-    ay = np.r_[np.arange(-110, -36, 4.0), np.arange(-36, 32, .8), np.arange(32, 121, 4.0)]
+def ground(M, coll, land):
+    # 洋館のまわりと、坂道の通る所を細かくする
+    ax = np.r_[np.arange(-140, -40, 4.0), np.arange(-40, 16, .8), np.arange(16, 134, .55), np.arange(134, 290, 4.0)]
+    ay = np.r_[np.arange(-256, -112, 4.0), np.arange(-112, -14, .55), np.arange(-14, 32, .8), np.arange(32, 170, 4.0)]
     GX, GY = np.meshgrid(ax, ay)
     p = inside(PAVED, GX, GY)
     c = lambda A: ((A[:-1, :-1] + A[1:, 1:]) / 2.0).ravel()
     t = c(p.astype(float)) * .1
-    m.grid(np.stack([GX, GY, ground_h(GX, GY)], -1), M["soil_dry"], np.stack([t, t, t], 1))
-    m.to_object("Estate_Ground", coll)
+    P = np.stack([GX, GY, ground_h(GX, GY)], -1).reshape(-1, 3)
+    i = np.arange(GX.size).reshape(GX.shape)
+    Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    slope = drive.to_local(*P[Q].mean(1)[:, :2].T)[1] < 78                 # 坂道の斜面は、日の当たり方を分けるため別の物にする
+    for name, c, k in (("Estate_Ground", coll, ~slope), ("Drive_Ground", land, slope)):
+        n = np.full(len(P), -1)
+        u = np.unique(Q[k])
+        n[u] = np.arange(len(u))
+        m = Mesh(seed=600)
+        m.add(P[u], n[Q[k]], M["soil_dry"], np.stack([t, t, t], 1)[k], smooth=True)
+        m.to_object(name, c)
 
     m = Mesh(seed=601)                                     # 石畳
     r = m.rng
@@ -133,13 +150,17 @@ def grass(M, coll, draft):
 
 
 def trees(lib, coll):
-    """敷地を囲む針葉樹と裸木。正面から玄関までの見通しは空ける"""
+    """敷地を囲む針葉樹と裸木。正面から玄関までと、門から洋館までの見通しは空ける"""
     r = np.random.default_rng(620)
     placed = []
 
     def put(name, key, x, y, H, wide=1.0):
-        lib.put(name, coll, key, (x, y, float(ground_h(x, y)) - .1), H, r.uniform(0, 6.28), None, wide)
+        rot = r.uniform(0, 6.28)
         placed.append((x, y))
+        u, v = drive.to_local(x, y)
+        if v < 84 or drive.blocked(u, v, 2.5):             # ここから先は坂道の森（drive.py）
+            return
+        lib.put(name, coll, key, (x, y, float(ground_h(x, y)) - .1), H, rot, None, wide)
 
     def hides(x, y):
         """外のカメラと建物の間をふさぐか"""
@@ -151,6 +172,7 @@ def trees(lib, coll):
                 return True
         return False
 
+    in_yard = lambda x, y: (FOOT[0] - 5 < x < FOOT[1] + 5 and FOOT[2] - 5 < y < FOOT[3] + 5) or bool(inside(PAVED, x, y))
     keys = ("bareA", "bareB", "bareC")
     for i, (key, x, y, H) in enumerate([("bareA", 24.5, -13.5, 13), ("bareC", 27.5, -9.0, 14), ("bareB", -24.5, -11.5, 15), ("bareA", -28.0, -6.0, 17), ("coniferA", -31.0, 1.0, 21),
                                         ("coniferB", -27.5, 8.5, 19), ("coniferA", 29.5, 9.0, 20), ("coniferB", 26.5, 18.0, 18)]):
@@ -162,7 +184,7 @@ def trees(lib, coll):
         x, y = 2 + d * math.cos(a), 6 + d * math.sin(a)
         if y < -14 and -34 < x < 60:                       # 正面は開けておく
             continue
-        if hides(x, y) or not grow_area(np.array([x]), np.array([y]), 5.0)[0] or any((x - p) ** 2 + (y - q) ** 2 < 14 for p, q in placed):
+        if hides(x, y) or in_yard(x, y) or any((x - p) ** 2 + (y - q) ** 2 < 14 for p, q in placed):
             continue
         tall = r.random() < .42
         put("Estate_Wood_%02d" % i, ("coniferA", "coniferB")[i % 2] if tall else keys[i % 3], x, y, r.uniform(15, 24) if tall else r.uniform(11, 18), r.uniform(.95, 1.25))
@@ -175,10 +197,20 @@ def trees(lib, coll):
 
 
 # ------------------------------------------------------------------ 光
-def lights(L):
-    """太陽と、窓ぎわの補助の光"""
+def lights(L, woods):
+    """太陽と、窓ぎわの補助の光。woods=門（坂道の地面を含む）と森のコレクション"""
     P = interior.panel
-    interior.sunlight(L, "Sun", (-.42, -1.0, .80), 4.3, (1.0, .90, .74), .6)
+    sun = interior.sunlight(L, "Sun", (-.42, -1.0, .80), 4.3, (1.0, .90, .74), .6)
+    a, b, c = drive.SUN                                    # 門と森は、門の前から見て明るくなる向きの日を当てる
+    side = lambda name, power: interior.sunlight(L, name, (*(a * drive.AX + b * drive.AY), c), power, (1.0, .92, .76), .8)
+    for ob, parts_, state in ((sun, woods, "EXCLUDE"), (side("Sun_Gate", 4.0), woods[:1], "INCLUDE"), (side("Sun_Forest", 7.5), woods[1:], "INCLUDE")):
+        g = bpy.data.collections.new(ob.name + "_Receivers")
+        for k in parts_:
+            g.children.link(k)
+        for q in g.collection_children:
+            q.light_linking.link_state = state
+        ob.light_linking.receiver_collection = g
+    interior.only(side("Sun_Mountain", 9.0), "Drive_Mountain", "Drive_Mountain_Trees")      # 後ろの山は、かすんだ明るい色に見せる
     # 玄関・ホール
     P(L, "Fill_Porch", (0, -3.35, 3.3), (0, -3.35, 0), (1.6, 1.6), 24, "#F4F0F6")
     P(L, "Fill_Hall_Front", (0, .10, 5.2), (0, 9, 2.5), (4.8, 2.7), 130, "#F4F4FF", 170)
@@ -205,18 +237,26 @@ def cameras(s, L):
     out = {}
     for k, (loc, yaw, f, hy) in VIEWS.items():
         a = math.radians(yaw)
-        ob = scene.camera(s, L, "House_" + k.title().replace("_", ""), loc, (-math.sin(a), math.cos(a)), f, (1600, 960), (800, hy))
+        w, h = SIZE.get(k, (1600, 960))
+        ob = scene.camera(s, L, "House_" + k.title().replace("_", ""), loc, (-math.sin(a), math.cos(a)), f, (w, h), (w / 2, hy))
+        ob["size"] = (w, h)
         ob.data.clip_start, ob.data.clip_end = .05, 1000
         out[k] = ob
-    s.camera = out["front"]
+    use(s, out["gate"])
     return out
+
+
+def use(s, cam):
+    """カメラを選び、画像の縦横をそのカメラに合わせる"""
+    s.camera = cam
+    s.render.resolution_x, s.render.resolution_y = cam["size"]
 
 
 # ------------------------------------------------------------------ 組み立て
 def build(M, I, lib, draft=False):
     """M=外観の材質、I=内観の材質"""
     s = scene.new_scene("House")
-    top = {n: collection("House_" + n, s) for n in ("Rooms", "Shell", "Doors", "Ground", "Trees", "Light")}
+    top = {n: collection("House_" + n, s) for n in ("Rooms", "Shell", "Doors", "Ground", "Trees", "Gate", "Forest", "Light")}
     pane = house.see_through(I)
     parts.OPEN.update(house.OPENINGS)
     try:
@@ -231,14 +271,15 @@ def build(M, I, lib, draft=False):
     house.sun_room(M, I, top["Shell"], pane)
     house.doors(I, top["Doors"], pane)
     mansion.terrace(M, top["Ground"], None, house.LEFT[0] - 1.2, FRONT_EDGE, CORNER, STEPS, 21.0, (house.PORCH_Y, 12.1, 4.3), (12.6, CORNER - house.EAST)).name = "Estate_Terrace"
-    ground(M, top["Ground"])
     grass(M, top["Ground"], draft)
     trees(lib, top["Trees"])
-    lights(top["Light"])
+    drive.build(M, lib, top["Gate"], top["Forest"], draft)
+    ground(M, top["Ground"], top["Gate"])
+    lights(top["Light"], (top["Gate"], top["Forest"]))
     for k, v in {**interior.OFF, "lamps": .32}.items():
         s[k] = [float(x) for x in v] if np.ndim(v) else float(v)
     s.world = mt.sky_world("Sky_House", srgb("#8FC4E2"), srgb("#D3E8F1"), (1, 1, 1), srgb("#9AA0C8"), .55, "cirrus")
-    scene.haze(s, srgb("#A8A6BC"), .0050, 34, .60)
+    scene.haze(s, srgb("#C2B8BE"), .0036, 34, .42)
     cams = cameras(s, top["Light"])
     interior.cycles(s, 160)
     interior.develop(s, (1.0, .22, .55))

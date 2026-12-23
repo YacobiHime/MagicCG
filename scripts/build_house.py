@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""外観と内観を合体させた洋館を組み立てる。玄関から入って、階段・2階・寝室・リビング・サンルームまで続いた1つの建物になる。
+"""外観と内観を合体させた洋館を組み立てる。ふもとの門から坂道を上って前庭に着き、玄関から入って、階段・2階・寝室・リビング・サンルームまで続いた1つの建物になる。
 
 使い方（Blender）
   Scripting タブでこのファイルを開いて ▶ を押す。Scene「House」が1つできる。
-  カメラは見る場所ごとにある（House_Front, House_Hall など）。選んで Ctrl+テンキー0 で切り替える。
+  カメラは見る場所ごとにある（House_Gate, House_Front, House_Hall など）。選んで Ctrl+テンキー0 で切り替える。
   「ビュー → ナビゲーション → ウォークナビゲーション」で、建物の中を歩いて見て回れる。
 使い方（コマンドライン）
   blender -b -P scripts/build_house.py -- --save render_out/house.blend --render render_out/house
@@ -38,9 +38,9 @@ if _p not in sys.path:
 
 import magiccg                                                       # noqa: E402
 from magiccg import (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats,    # noqa: E402
-                     hall, upstairs, living, interior, house, estate)
+                     hall, upstairs, living, interior, house, drive, estate)
 
-for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, interior, house, estate):
+for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, interior, house, drive, estate):
     importlib.reload(_m)
 
 
@@ -75,7 +75,7 @@ def main(argv):
         scene.forget_paths()
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
     for v in views if a.render else []:
-        s.camera = cams[v]
+        estate.use(s, cams[v])
         s.cycles.samples = a.samples
         s.render.resolution_percentage = a.percent
         s.render.filepath = os.path.join(os.path.abspath(a.render), v + ".png")
