@@ -1,4 +1,5 @@
-# Blender のバックアップ
+# Blender のシーン（スクリプトから生成する）とバックアップ
+*.blend
 *.blend1
 *.blend2
 # Python

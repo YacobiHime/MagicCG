@@ -15,10 +15,8 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 | `scripts/build_scene.py` | v2（外観）の入口。2つのシーンを組み立てる |
 | `scripts/build_interior.py` | 内観の入口。8つのシーンを組み立てる |
 | `scripts/magiccg/` | 外観と内観の部品（下の表） |
-| `blend/scene_v2.blend` | v2 で生成したシーン（Blender 5.2 で保存。約90 MB） |
 | `renders/v2/` | v2 のレンダリング画像 |
 | `scripts/poster_scene_day.py` | 旧版。ポスター構図のシーンを1ファイルで生成するスクリプト |
-| `blend/poster_scene_day.blend` | 旧版のシーン（Blender 5.1 で保存） |
 | `renders/*.png` | 旧版の確認用画像 |
 | `docs/spec_poster_3d.md` | 最初の仕様書（ポスター画像の3D再現仕様） |
 | `docs/fix01_path_and_trees.md` | 修正指示（道と木、第1回） |
@@ -35,7 +33,7 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 blender -b -P scripts/build_scene.py -- --save render_out/scene_v2.blend --render render_out
 ```
 
-`render_out/` は Git の対象外です。普段はスクリプトだけをコミットし、容量の大きい `blend/scene_v2.blend` は節目にだけ更新します（そのため、スクリプトより古いことがあります）。
+`render_out/` と `.blend` ファイルは Git の対象外です（容量が大きいため）。シーンは上のスクリプトを実行して作ります。
 
 | オプション | 内容 |
 |---|---|
