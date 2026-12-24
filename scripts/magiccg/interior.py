@@ -17,7 +17,7 @@ from .kit import Mesh, collection, srgb
 from .materials import NT
 from .parts import Wall
 
-F2, FRONT = hall.F2, hall.FRONT
+F2, F3, FB, FRONT = hall.F2, hall.F3, upstairs.FB, hall.FRONT          # 2階・3階・寝室の床の高さ、玄関扉の位置
 
 
 # ------------------------------------------------------------------ 光
@@ -281,10 +281,17 @@ def shade(coll, name, x0, x1, y0, y1, z):
     ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = False
 
 
+def passage_light(coll, power, color):
+    """短い通路の奥に見える、廊下の壁だけを照らす光"""
+    x = (hall.PASS[0] + hall.PASS[1]) / 2
+    only(panel(coll, "Passage_End", (x, upstairs.CY0 + .30, F2 + 2.2), (x, upstairs.CY1, F2 + 2.0), (1.8, 2.2), power, color, 150), "Corridor_Walls")
+
+
 def hall_night(M, C):
     """参考画像1：夜の玄関ホール。天窓の青い光と、床に落ちる暖かい光"""
-    s, L = view("Hall_Night", [C["hall"], C["landing"]], (1344, 1888), (0, .22, 1.28), 0, 1981, (702, 1282), ("#3491FF", .01), ("#4A628A", .030, 5.0, .42),
-                sky_col="#EEF3FF", sky_st=1.6, front_col="#2A3A5A", front_st=.5, door_col="#C8D8FF", door_st=.25, lamps=.05, lines=.022)
+    s, L = view("Hall_Night", [C["hall"], C["passage"], C["corridor"], C["landing"]], (1344, 1888), (0, .22, 1.28), 0, 1981, (702, 1282), ("#3491FF", .01), ("#4A628A", .030, 5.0, .42),
+                sky_col="#EEF3FF", sky_st=1.6, front_col="#2A3A5A", front_st=.5, door_col="#C8D8FF", door_st=.25, cor_col="#5C7CB4", cor_st=.10, lamps=.05, lines=.022)
+    passage_light(L, 8, "#8CD0F0")
     panel(L, "Skylight", (0, 6.2, 7.28), (0, 6.2, 0), (2.9, 10.2), 15, "#7CB4FF", 115)
     only(panel(L, "Skylight_On_Stairs", (.4, 7.6, 7.2), (.2, 10.6, 2.6), (2.6, 3.0), 130, "#B4C8FF", 130, True), "Hall_Stairs")
     spot(L, "Moon_On_Wall", (-2.6, 3.4, 12.6), (.15, 12.6, 5.0), 19000, "#D8E0FF", 23, 1.0, 1.4, bounce=False)
@@ -295,7 +302,7 @@ def hall_night(M, C):
     panel(L, "Fireplace", (0, 12.95, 2.9), (0, 14.5, 1.0), (2.6, .5), 2.6, "#A0C4FF", 170)
     panel(L, "Stairs_Front", (-.4, 6.6, 6.6), (.2, 11.1, 3.9), (3.0, .8), 12, "#8CB4F0", 120, True)
     beams(L, "Shaft", M, [((-1.5, y, 7.3), (1.5, y, 7.3), (3.0, y + 1.0, 2.4), (-3.0, y + 1.0, 2.4)) for y in (4.5, 7.5)], "#B4C4FF", .16)
-    beams(L, "Shaft_L", M, [((-1.5, 10.6, 7.3), (.3, 10.6, 7.3), (.2, 11.6, 2.4), (-3.0, 11.6, 2.4))], "#AEB4FF", .40)
+    beams(L, "Shaft_L", M, [((-1.4, 10.6, 7.3), (.3, 10.6, 7.3), (.2, 11.6, 2.4), (-1.8, 11.6, 2.4))], "#AEB4FF", .40)
     beams(L, "Shaft_R", M, [((-.3, 10.4, 7.3), (1.5, 10.4, 7.3), (3.0, 11.4, 2.4), (-.2, 11.4, 2.4))], "#B0D2FA", .50)
     develop(s, (1.0, .30, .65), edge=(.40, .95, (.50, .52, .62)))
     return s
@@ -303,9 +310,11 @@ def hall_night(M, C):
 
 def hall_day(M, C):
     """参考画像3：昼の玄関ホール。正面の大窓から日が差し、床に窓の形の光が並ぶ"""
-    s, L = view("Hall_Day", [C["hall"], C["landing"], C["hall_day"]], (1600, 958), (1.63, -.465, 1.753), 16.23, 1418, (702, 462), ("#C8C0E0", .04), ("#A9A6BC", .018, 6.0, .35),
-                sky_col="#FFFFFF", sky_st=2.0, front_col="#FFFBF2", front_st=2.0, door_col="#FFFFFF", door_st=1.0)
+    s, L = view("Hall_Day", [C["hall"], C["passage"], C["corridor"], C["landing"], C["hall_day"]], (1600, 958), (1.63, -.465, 1.753), 16.23, 1418, (702, 462), ("#C8C0E0", .04), ("#A9A6BC", .018, 6.0, .35),
+                sky_col="#FFFFFF", sky_st=2.0, front_col="#FFFBF2", front_st=2.0, door_col="#FFFFFF", door_st=1.0,
+                cor_col="#FFFFFF", cor_st=1.0)
     shade(L, "Shade", -3.5, 2, 0, 12.4, 7.7)
+    passage_light(L, 420, "#F6FFF6")
     sun = sunlight(L, "Sun", (-.389, -1.136, 1.0), 22, "#FFEAC4", 1.0)
     sun_mask(L, "Shade_Windows", M, sun, -1.5, ("Entrance_Screen", "Hall_Walls"))
     panel(L, "Front_Windows", (0, .10, 5.2), (0, 9, 2.5), (4.8, 2.7), 90, "#F4F4FF", 170)
@@ -325,7 +334,7 @@ def hall_day(M, C):
 
 def hall_front(M, C):
     """参考画像4：階段の下から玄関の側を振り返る。縦長の大窓が5枚"""
-    s, L = view("Hall_Front", [C["hall"], C["landing"]], (1524, 1350), (0, 11.0, 1.25), 180, 1654, (800, 992), ("#B9A8C8", .02), ("#D8CCD8", .010, 6.0, .03),
+    s, L = view("Hall_Front", [C["hall"], C["passage"], C["corridor"], C["landing"]], (1524, 1350), (0, 11.0, 1.25), 180, 1654, (800, 992), ("#B9A8C8", .02), ("#D8CCD8", .010, 6.0, .03),
                 sky_col="#FFFFFF", sky_st=2.4, front_col="#F8F9FF", front_st=3.2, door_col="#E6EBFF", door_st=1.6)
     shade(L, "Shade", -3.5, 2, 0, 12.4, 7.7)
     sunlight(L, "Sun", (-.225, -.731, .644), 16, "#FFEAC8", 1.2)
@@ -359,7 +368,7 @@ def entrance(M, C):
 
 def corridor(M, C):
     """参考画像5：2階の廊下。右の窓から青白い光が入り、奥はかすむ"""
-    s, L = view("Corridor", [C["corridor"], C["landing"]], (1600, 960), (12.3, 14.17, F2 + 1.45), 90, 1350, (650, 545), ("#D8D0E4", .02), ("#CFC4D4", .016, 6.0, .80),
+    s, L = view("Corridor", [C["corridor"], C["passage"]], (1600, 960), (12.3, 14.17, F2 + 1.45), 90, 1350, (650, 545), ("#D8D0E4", .02), ("#CFC4D4", .016, 6.0, .80),
                 cor_col="#F6F7FF", cor_st=1.0, well_col="#E4E8FF", well_st=1.0)
     y0, y1 = upstairs.CY0, upstairs.CY1
     for i, (x, w) in enumerate(zip(upstairs.WINDOWS[1:], (45, 78, 30, 30, 30, 30, 30, 60))):
@@ -373,16 +382,16 @@ def corridor(M, C):
 
 def bedroom(M, C):
     """参考画像6：寝室。窓からの日がベッドの脇の床と丸テーブルに当たる"""
-    s, L = view("Bedroom", [C["bedroom"]], (1498, 898), (-11.92, 13.03, F2 + 1.40), 202, 1738, (750, 239), ("#C8C0E8", .02), ("#E8E4F0", .02, 4.0, .16),
+    s, L = view("Bedroom", [C["bedroom"]], (1498, 898), (9.83, 13.15, FB + 1.40), 202, 1738, (750, 239), ("#C8C0E8", .02), ("#E8E4F0", .02, 4.0, .16),
                 bed_col="#FFFFFF", bed_st=1.05)
     spare(sunlight(L, "Sun", (-.086, -.78, .62), 30, "#FFD4A4", .9), "Bedroom_Bedspread", "Bedroom_Bed", cast=("Bedroom_Curtains",))
-    panel(L, "Window", (-10.5, 6.84, F2 + 1.70), (-10.4, 11.0, F2 + .7), (1.0, 1.9), 20, "#FFFEF5", 170)
-    only(panel(L, "East_Wall", (-10.3, 11.0, F2 + 1.6), (-8.85, 10.1, F2 + 1.3), (.8, 1.2), 20, "#FFFFEA", 90), "Bedroom_Walls")
-    only(panel(L, "Bed", (-10.6, 8.0, F2 + 2.4), (-9.5, 10.6, F2 + .6), (1.2, 1.2), 22, "#FFF6EA", 150), "Bedroom_Bedspread")
-    only(panel(L, "Curtains", (-10.5, 8.3, F2 + 1.9), (-10.5, 6.9, F2 + 1.7), (1.6, 1.2), 8, "#FFF6E6", 150), "Bedroom_Curtains")
-    only(spot(L, "Cabinet", (-10.7, 9.9, F2 + 2.3), (-8.85, 8.85, F2 + 1.42), 600, "#FFE8B4", 34, 1.0, .1), "Bedroom_Bed")
-    only(spot(L, "Table_Top", (-10.62, 7.15, F2 + 2.6), (-10.72, 8.23, F2 + .61), 900, "#FFF0E4", 19, .25, .03), "Bedroom_Furniture")
-    panel(L, "Floor", (-10.9, 10.2, F2 + 2.8), (-11.0, 10.0, F2), (2.4, 2.4), 11, "#F4F4FF", 150)
+    panel(L, "Window", (11.25, 7.02, FB + 1.70), (11.35, 11.12, FB + .7), (1.0, 1.9), 20, "#FFFEF5", 170)
+    only(panel(L, "East_Wall", (11.45, 11.12, FB + 1.6), (12.9, 10.22, FB + 1.3), (.8, 1.2), 20, "#FFFFEA", 90), "Bedroom_Walls")
+    only(panel(L, "Bed", (11.15, 8.12, FB + 2.4), (12.25, 10.72, FB + .6), (1.2, 1.2), 22, "#FFF6EA", 150), "Bedroom_Bedspread")
+    only(panel(L, "Curtains", (11.25, 8.42, FB + 1.9), (11.25, 7.02, FB + 1.7), (1.6, 1.2), 8, "#FFF6E6", 150), "Bedroom_Curtains")
+    only(spot(L, "Cabinet", (11.05, 10.02, FB + 2.3), (12.9, 8.97, FB + 1.42), 600, "#FFE8B4", 34, 1.0, .1), "Bedroom_Bed")
+    only(spot(L, "Table_Top", (11.13, 7.27, FB + 2.6), (11.03, 8.35, FB + .61), 900, "#FFF0E4", 19, .25, .03), "Bedroom_Furniture")
+    panel(L, "Floor", (10.85, 10.32, FB + 2.8), (10.75, 10.12, FB), (2.4, 2.4), 11, "#F4F4FF", 150)
     develop(s, (1.0, .35, .6), edge=(.42, .94, (.66, .54, .70)))
     return s
 
@@ -402,22 +411,23 @@ def living_room(M, C):
     return s
 
 
-def hall_2f(M, C):
-    """2階ホール。階段を上がった先（モデルにした洋館の2階ホールにならった部屋）"""
-    s, L = view("Hall_2F", [C["landing"], C["corridor"], C["hall"]], (1600, 960), (-7.85, 11.35, F2 + 1.50), 221, 930, (800, 470), ("#D8D4DC", .30), cor_col="#F0F2FF", cor_st=1.2, well_col="#F4F6FF",
+def hall_3f(M, C):
+    """3階ホール。階段を上りきった先（モデルにした洋館の2階ホールにならった部屋）"""
+    s, L = view("Hall_3F", [C["landing"], C["hall"], C["passage"], C["corridor"]], (1600, 960), (-7.85, 11.35, F3 + 1.50), 221, 930, (800, 470), ("#D8D4DC", .30), well_col="#F4F6FF",
                 well_st=1.05, sky_col="#FFFFFF", sky_st=1.0, front_col="#FFFFFF", front_st=1.0, lamps=.36)
-    panel(L, "Well_Windows", (hall.WELL[1] - .10, 8.0, F2 + 2.2), (-6.5, 8.0, F2 + .8), (5.6, 1.7), 190, "#F2F2FF", 170)
-    panel(L, "Corridor_Windows", (-5.9, upstairs.CY1 - .1, F2 + 2.1), (-5.9, 9.0, F2 + .8), (4.8, 2.0), 90, "#F0F2FF", 170)
-    bulb(L, "Chandelier", (-5.6, 8.1, F2 + 2.35), 40, "#FFE2B8", .25, False)
+    panel(L, "Well_Windows", (hall.WELL[1] - .10, 8.0, F3 + 2.2), (-6.5, 8.0, F3 + .8), (5.6, 1.7), 190, "#F2F2FF", 170)
+    panel(L, "North_Windows", (-5.9, upstairs.LN - .10, F3 + 2.1), (-5.9, 9.0, F3 + .8), (4.6, 1.3), 80, "#F0F2FF", 170)
+    bulb(L, "Chandelier", (-5.6, 8.1, F3 + 2.35), 40, "#FFE2B8", .25, False)
     develop(s, (1.0, .25, .55), edge=(.45, .95, (.70, .68, .72)))
     return s
 
 
-VIEWS = {"hall_night": hall_night, "entrance": entrance, "hall_day": hall_day, "hall_front": hall_front, "hall_2f": hall_2f, "corridor": corridor, "bedroom": bedroom, "living": living_room}
-ROOMS = {"hall": ("Hall", hall.build), "hall_day": ("Hall_Day_Props", hall.day_props), "landing": ("Landing", upstairs.landing), "corridor": ("Corridor", upstairs.corridor),
+VIEWS = {"hall_night": hall_night, "entrance": entrance, "hall_day": hall_day, "hall_front": hall_front, "hall_3f": hall_3f, "corridor": corridor, "bedroom": bedroom, "living": living_room}
+ROOMS = {"hall": ("Hall", hall.build), "hall_day": ("Hall_Day_Props", hall.day_props), "passage": ("Passage", hall.passage), "landing": ("Landing", upstairs.landing), "corridor": ("Corridor", upstairs.corridor),
          "bedroom": ("Bedroom", upstairs.bedroom), "living": ("Living_Room", living.build)}
-NEEDS = {"hall_night": ("hall", "landing"), "entrance": ("hall",), "hall_day": ("hall", "landing", "hall_day"), "hall_front": ("hall", "landing"), "hall_2f": ("landing", "corridor", "hall"),
-         "corridor": ("corridor", "landing"), "bedroom": ("bedroom",), "living": ("living",)}
+WELL_ROOMS = ("hall", "passage", "corridor", "landing")            # 吹き抜けから見える部屋
+NEEDS = {"hall_night": WELL_ROOMS, "entrance": ("hall",), "hall_day": (*WELL_ROOMS, "hall_day"), "hall_front": WELL_ROOMS, "hall_3f": WELL_ROOMS,
+         "corridor": ("corridor", "passage"), "bedroom": ("bedroom",), "living": ("living",)}
 
 
 def build_rooms(M, views=None):

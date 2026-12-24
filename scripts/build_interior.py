@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""洋館の内観を組み立てる：玄関ホールと階段・2階ホール・2階廊下・寝室・リビング。
+"""洋館の内観を組み立てる：玄関ホールと階段・2階の廊下・寝室・リビング・3階ホール。
 
 使い方（Blender）
   Scripting タブでこのファイルを開いて ▶ を押す。Scene が8つできる：
     Hall_Night  … 夜の玄関ホール（参考画像1）      Entrance  … 薄暗い玄関（参考画像2）
     Hall_Day    … 昼の玄関ホール（参考画像3）      Hall_Front … 階段の下から玄関の側（参考画像4）
-    Hall_2F     … 階段を上がった先の2階ホール      Corridor  … 2階の廊下（参考画像5）
+    Hall_3F     … 階段を上りきった先の3階ホール    Corridor  … 2階の廊下（参考画像5）
     Bedroom     … 寝室（参考画像6）                Living    … リビング（参考画像7）
 使い方（コマンドライン）
   blender -b -P scripts/build_interior.py -- --save render_out/interior.blend --render render_out/interior

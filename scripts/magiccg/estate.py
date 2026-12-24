@@ -16,7 +16,7 @@ from .kit import Mesh, collection, srgb, unit
 from .plants import grass_blades, leaf_quads, seed_heads
 from .world import inside
 
-F2 = hall.F2
+F2, F3, FB = hall.F2, hall.F3, upstairs.FB
 FRONT_EDGE = -8.6                                         # テラスの正面
 STEPS = (-1.9, 1.9)
 CORNER = 21.6
@@ -43,9 +43,10 @@ VIEWS = {
     "door": ((.55, -8.9, 1.55), 3.0, 1050, 560),
     "hall": ((1.63, -.30, 1.70), 16.2, 1100, 440),
     "hall_back": ((0, 11.0, 1.45), 180.0, 1150, 640),
-    "landing": ((-7.85, 11.35, F2 + 1.50), 221.0, 930, 470),
+    "passage": ((-1.75, 11.35, F2 + 1.55), 14.0, 720, 480),
     "corridor": ((12.3, 14.17, F2 + 1.45), 90.0, 1350, 545),
-    "bedroom": ((-11.92, 13.03, F2 + 1.40), 202.0, 1250, 380),
+    "bedroom": ((9.83, 13.15, FB + 1.40), 202.0, 1250, 380),
+    "landing": ((-7.85, 11.35, F3 + 1.50), 221.0, 930, 470),
     "living": ((4.10, 6.97, 1.35), 248.5, 1000, 470),
     "sunroom": ((13.0, 9.9, 1.55), 222.0, 850, 500),
     "back": ((-22.0, 41.0, 1.2), 207.0, 1350, 740),
@@ -217,12 +218,14 @@ def lights(L, woods):
     P(L, "Fill_Hall_Sky", (0, 6.2, 7.28), (0, 6.2, 0), (2.9, 10.2), 210, "#F0F0FF", 170)
     P(L, "Fill_Hall_Stairs", (0, 10.4, 7.2), (.6, 12.6, 5.0), (2.8, 1.4), 46, "#FFF6F2", 150)
     P(L, "Fill_Fireplace", (0, 12.95, 2.9), (0, 14.5, 1.0), (2.6, .5), 15, "#CED6EC", 170)
-    # 2階
-    P(L, "Fill_Well", (hall.WELL[1] - .10, 8.0, F2 + 2.2), (-6.5, 8.0, F2 + .8), (5.6, 1.7), 190, "#F2F2FF", 170)
+    # 3階ホール
+    P(L, "Fill_Well", (hall.WELL[1] - .10, 8.0, F3 + 2.2), (-6.5, 8.0, F3 + .8), (5.6, 1.7), 190, "#F2F2FF", 170)
+    P(L, "Fill_Landing_North", (-5.9, upstairs.LN - .10, F3 + 2.1), (-5.9, 9.0, F3 + .8), (4.6, 1.2), 60, "#F0F2FF", 170)
+    # 2階の廊下・寝室
     for i, x in enumerate(upstairs.WINDOWS):
         P(L, "Fill_Corridor_%d" % i, (x, upstairs.CY1 - .06, F2 + 2.1), (x, upstairs.CY0, F2 + 1.0), (1.6, 2.0), 60, "#F6F6FF", 170)
-    P(L, "Fill_Bedroom", (-10.5, 6.90, F2 + 1.70), (-10.4, 11.0, F2 + .7), (1.0, 1.9), 52, "#FFFEF5", 170)
-    P(L, "Fill_Bedroom_Room", (-10.9, 10.2, F2 + 2.8), (-11.0, 10.0, F2), (2.4, 2.4), 44, "#F4F4FF", 150)
+    P(L, "Fill_Bedroom", (11.25, 7.02, FB + 1.70), (11.35, 11.1, FB + .7), (1.0, 1.9), 52, "#FFFEF5", 170)
+    P(L, "Fill_Bedroom_Room", (10.85, 10.3, FB + 2.8), (10.75, 10.1, FB), (2.4, 2.4), 44, "#F4F4FF", 150)
     # リビング・サンルーム
     for i, x in enumerate((5.51, 7.85, 10.19)):
         P(L, "Fill_Living_%d" % i, (x, living.Y0 + .42, 1.7), (x, 8, .9), (1.3, 1.8), 46, "#FFF8EE", 170)
@@ -267,7 +270,7 @@ def build(M, I, lib, draft=False):
         top["Rooms"].children.link(c)
     bad = house.check(rooms.values())
     print("部屋が外側からはみ出していないかの確認：", bad or "問題なし")
-    house.shell(M, top["Shell"], pane)
+    house.shell(M, I, top["Shell"], pane)
     house.sun_room(M, I, top["Shell"], pane)
     house.doors(I, top["Doors"], pane)
     mansion.terrace(M, top["Ground"], None, house.LEFT[0] - 1.2, FRONT_EDGE, CORNER, STEPS, 21.0, (house.PORCH_Y, 12.1, 4.3), (12.6, CORNER - house.EAST)).name = "Estate_Terrace"

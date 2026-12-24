@@ -6,11 +6,12 @@
 
   玄関の箱・列柱の廊    … 風除室
   大きな切妻（5枚の窓）  … 玄関ホール。天窓に光を入れるため、屋根の一部がガラス
-  その左奥の高い切妻     … 2階ホール
+  その左奥の高い切妻     … 3階ホール（奥の窓は、廊下の棟の屋根ごしに外を向く）
   手前の低い切妻         … リビング（窓の位置は内観と同じ）
   サンルーム             … リビングのガラス扉の先
-  奥の棟                 … 2階の廊下（窓は北の壁に並ぶ）、西寄りに寝室
-塔・右の2階・左の棟・1階の西側は外から見える形だけで、中に部屋はない（そこの窓は映り込みだけの窓）。
+  奥の低い棟             … 2階の廊下（窓は北の壁に並ぶ）
+  主屋の右の2階          … 寝室。窓の外は、大屋根の下のガラス屋根のポーチ（光を入れるための空間で、出入りはできない）
+塔・サンルームの上の2階・左の棟・主屋の左側は外から見える形だけで、中に部屋はない（そこの窓は映り込みだけの窓）。
 """
 
 import math
@@ -26,20 +27,23 @@ from .materials import finish, new_mat
 from .parts import Wall
 
 T = .35                                                   # 壁の厚さ
-F2 = hall.F2
+F2, F3, FB = hall.F2, hall.F3, upstairs.FB
 BASE = COURT - .3                                         # 外壁の下端
 X, Y, XM, YM = (1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)
 
 # 外壁の面（部屋の寸法 + T）
-WEST, EAST = upstairs.BED[0] - T, upstairs.CX1 + T        # 主屋の左右（-14.25, 13.35）
-NORTH = upstairs.CY1 + T                                  # 奥の壁（15.80）
-BED_Y = upstairs.BED[2] - T                               # 寝室の正面（6.45）
-LAND = (upstairs.LX0 - T, hall.WELL[1] + T, upstairs.LY0 - T)     # 2階ホール（-8.95, -1.34, 4.05）
+WEST, EAST = -14.25, upstairs.CX1 + T                     # 主屋の左右（-14.25, 13.35）
+NORTH = upstairs.CY1 + T                                  # 廊下の棟の奥の壁（15.80）
+REAR_Y = upstairs.LN + T                                  # 主屋の奥の壁（13.65）。廊下の棟の屋根より上に見える
+WEST_Y = 6.45                                             # 主屋の左側の正面
+BED_Y = upstairs.BED[2] - T                               # 寝室の正面の壁（6.63）
+LAND = (upstairs.LX0 - T, hall.WELL[1] + T, upstairs.LY0 - T)     # 3階ホール（-8.95, -1.34, 4.05）
 LIV = (hall.HX + .25, living.X1 + T, living.Y0 - T)       # リビング（3.45, 12.12, 1.15）
 HALL_W, HALL_Y = hall.HX + T, -T                          # ホールの半幅、正面の壁
 PORCH_X, PORCH_Y = 2.30 + T, hall.FRONT - T               # 玄関の箱（2.65, -5.45）
 LEFT = (upstairs.CX0 - T, WEST, 3.60)                     # 左の棟（-19.35, -14.25）
 MAIN_Y = 3.20                                             # 主屋の右半分の、2階の壁
+PORCH2 = (7.55, 13.00)                                    # 寝室の前のポーチ（x）。奥行きは MAIN_Y + T から BED_Y
 SUN_ROOM = [(LIV[1], 1.45), (17.90, 1.45), (20.10, 3.65), (20.10, 11.05)]
 
 # 屋根。正面の斜面は1枚の大きな面で、右では低く、左の寝室の上では高い軒になる
@@ -48,9 +52,10 @@ front = lambda y: 6.5 + K * (y - 1.15)
 rear = lambda y: 10.5 + K * (NORTH - y)
 RIDGE_Y = (10.5 + K * NORTH - 6.5 + K * 1.15) / (2 * K)
 RIDGE = front(RIDGE_Y)
+lean = lambda y: 7.40 + .14 * (NORTH - y)                 # 廊下の棟の、緩い片流れの屋根
 HS, HT = 1.15, 7.65                                       # ホールの切妻：勾配と、壁の上端
 HAP = HT + HALL_W * HS
-CS, CT = .90, 10.35                                       # 2階ホールの切妻
+CS, CT = .90, 10.35                                       # 3階ホールの切妻
 CC, CW = (LAND[0] + LAND[1]) / 2, (LAND[1] - LAND[0]) / 2
 CAP = CT + CW * CS
 LS, LT = .667, 4.10                                       # リビングの切妻
@@ -209,7 +214,7 @@ class Pitch:
 
 
 # ------------------------------------------------------------------ 外壁と屋根
-def shell(M, coll, pane):
+def shell(M, I, coll, pane):
     w, f, rf, v = Mesh(seed=500), Mesh(seed=501), Mesh(seed=502), Mesh(seed=503)
     MG = {**M, "glass": pane}
     F = lambda o, u, real=False: Face(f, MG if real else M, o, u)
@@ -287,21 +292,21 @@ def shell(M, coll, pane):
     at.fill(LAND[1], LIV[0], 7.3, 12.7, P)
     w.poly([(LIV[0], MAIN_Y, 7.4), (LIV[0], hall.BACK + .1, 7.4), (LIV[0], hall.BACK + .1, rear(hall.BACK + .1) - .05), (LIV[0], RIDGE_Y, RIDGE - .05), (LIV[0], MAIN_Y, front(MAIN_Y) - .05)], M[P])
     well = W((LAND[1], 0, 0), Y)                            # 吹き抜けの窓のある壁（天井裏の側）
-    holes = [(y - .62, y + .62, hall.CEIL + .42, F2 + 3.29) for y in (5.55, 8.02, 10.50)]
+    holes = [(y - .62, y + .62, hall.CEIL + .42, F3 + 3.29) for y in (5.55, 8.02, 10.50)]
     well.fill(LAND[2], hall.BACK + .1, SKY_ATTIC, CT, P, holes)
     for h in holes:
         well.reveal(*h, .19, "frame_light")
     yv = 1.15 + (CT - 6.5) / K
     well.poly([(yv, CT), (hall.BACK + .1, CT), (hall.BACK + .1, 12.6), (RIDGE_Y, RIDGE - .05)], P)
 
-    # ================ 2階ホールの高い切妻 ================
+    # ================ 3階ホールの高い切妻 ================
     x0, x1, y0 = LAND
     n = W((0, y0, 0), X)
     n.fill(x0, -HALL_W, BASE, HT, P)
     n.fill(x0, x1, HT, CT, P)
     n.fill(-HALL_W, x1, SKY_ATTIC, HT, P)
     n.poly([(x0, CT), (x1, CT), (CC, CAP - .1)], P)
-    W((x0, 0, 0), YM).fill(-BED_Y - .1, -y0, BASE, CT, P)
+    W((x0, 0, 0), YM).fill(-WEST_Y - .1, -y0, BASE, CT, P)
     e = CW + .5
     for s in (-1, 1):
         p = Pitch(rf, M, -s * CS, 0, CAP + s * CS * CC, (CC + s * e, 0))
@@ -330,13 +335,11 @@ def shell(M, coll, pane):
     a.window(.5, 1.4, 1.0, 2.7, 2, 3, .1, .04)
     creeper(v, M, (x0, y0, 3.9), X, 5.0, 6.4, [(3.0, 0, 5), (3.6, .1, 5.5), (4.6, 0, 4.5)], 7)
 
-    # ================ 寝室のある西側 ================
-    b = W((0, BED_Y, 0), X)
-    bw = (-11.024, -9.985, F2 + .62, F2 + 2.70)
-    ez = front(BED_Y)
-    b.fill(WEST, x0, BASE, ez, P, [bw])
-    a = F((WEST, BED_Y, 0), X)
-    opening(b, F((0, BED_Y, 0), X), *bw, .19)
+    # ================ 主屋の左側（中に部屋はない） ================
+    ez = front(WEST_Y)
+    W((0, WEST_Y, 0), X).fill(WEST, x0, BASE, ez, P)
+    a = F((WEST, WEST_Y, 0), X)
+    a.window(3.23, 4.27, 7.03, 9.11, 2, 3, .11, .045, "frame", True, curtain=True)
     L = x0 - WEST
     for x in (.1, 1.75, 2.75, 4.75, L - .1):
         a.wood(x, 6.2, x, ez, .16)
@@ -345,15 +348,14 @@ def shell(M, coll, pane):
     for x in (.8, 3.2):
         a.window(x, x + 1.4, 1.1, 3.3, 2, 3, .11, .045, "frame", True)
         a.window(x, x + 1.4, 4.1, 5.5, 2, 2, .11, .045, "frame", True)
-    yc_ = upstairs.CY0 - .25                                # これより奥は廊下が通るので、天井より上だけ
-    W((WEST, 0, 0), YM).poly([(-BED_Y, 9.0), (-BED_Y, ez), (-RIDGE_Y, RIDGE - .1), (-NORTH, 10.5), (-NORTH, 10.27), (-yc_, 10.27), (-yc_, 9.0)][::-1], P)
+    W((WEST, 0, 0), YM).poly([(-WEST_Y, 9.0), (-WEST_Y, ez), (-RIDGE_Y, RIDGE - .1), (-REAR_Y, rear(REAR_Y)), (-REAR_Y, 9.0)][::-1], P)
 
     # ================ 主屋の大屋根 ================
     p = Pitch(rf, M, 0, K, 6.5 - K * 1.15, (0, MAIN_Y - .55))
     r0 = RIDGE_Y
-    yc = lambda x: 1.15 + (CAP - CS * abs(x - CC) - 6.5) / K        # 2階ホールの切妻との谷
+    yc = lambda x: 1.15 + (CAP - CS * abs(x - CC) - 6.5) / K        # 3階ホールの切妻との谷
     yh = lambda x: 1.15 + (HAP - HS * abs(x) - 6.5) / K             # ホールの切妻との谷
-    by = BED_Y - .55
+    by = WEST_Y - .55
     xb = CC - (CAP - front(by)) / CS
     p.slates([(WEST - .5, by), (xb, by), (CC, yc(CC)), (CC, r0), (WEST - .5, r0)])
     p.slates([(CC, yc(CC)), (x1, yc(x1)), (x1, r0), (CC, r0)])
@@ -363,25 +365,37 @@ def shell(M, coll, pane):
     p.slates([(0, yh(0)), (LIV[0] - .1, yh(LIV[0] - .1)), (LIV[0] - .1, r0), (0, r0)], [glass])
     p.glazing(glass, pane)
     p.under = "dark"
-    p.slates([(LIV[0] - .1, MAIN_Y - .55), (EAST + .55, MAIN_Y - .55), (EAST + .55, r0), (LIV[0] - .1, r0)])
-    q = Pitch(rf, M, 0, -K, 10.5 + K * NORTH, (0, NORTH + .55))
-    q.slates([(WEST - .5, r0), (EAST + .55, r0), (EAST + .55, NORTH + .55), (WEST - .5, NORTH + .55)])
+    xp, yp = PORCH2[0], BED_Y + .05                        # この内側は、寝室の前のポーチの天井になる
+    p.slates([(LIV[0] - .1, MAIN_Y - .55), (xp, MAIN_Y - .55), (xp, r0), (LIV[0] - .1, r0)])
+    p.slates([(xp, yp), (EAST + .55, yp), (EAST + .55, r0), (xp, r0)])
+    glass = (8.42, 10.86, 3.42, 6.25)
+    p.under = "frame_light"
+    p.slates([(xp, MAIN_Y - .55), (EAST + .55, MAIN_Y - .55), (EAST + .55, yp), (xp, yp)], [glass])
+    p.glazing(glass, pane)
+    p.under = "dark"
+    q = Pitch(rf, M, 0, -K, 10.5 + K * NORTH, (0, REAR_Y + .55))
+    q.slates([(WEST - .5, r0), (EAST + .55, r0), (EAST + .55, REAR_Y + .55), (WEST - .5, REAR_Y + .55)])
+    q = Pitch(rf, M, 0, -.14, 7.40 + .14 * NORTH, (0, NORTH + .45))           # 廊下の棟
+    q.slates([(WEST, REAR_Y), (EAST + .35, REAR_Y), (EAST + .35, NORTH + .45), (WEST, NORTH + .45)])
     R.cap((WEST - .5, r0, RIDGE), (EAST + .6, r0, RIDGE))
     R.board((HALL_W + .1, MAIN_Y - .57, front(MAIN_Y - .55) - .06), (EAST + .55, MAIN_Y - .57, front(MAIN_Y - .55) - .06), .2)
     R.board((WEST - .5, by - .02, front(by) - .06), (xb, by - .02, front(by) - .06), .2)
-    R.board((EAST + .55, NORTH + .57, rear(NORTH + .55) - .06), (LEFT[0] - .4, NORTH + .57, rear(NORTH + .55) - .06), .2, out=Y)
-    for yy, zz in ((MAIN_Y - .55, front(MAIN_Y - .55)), (NORTH + .55, rear(NORTH + .55))):          # 右の妻の破風
+    R.board((EAST + .55, REAR_Y + .57, rear(REAR_Y + .55) - .06), (WEST - .5, REAR_Y + .57, rear(REAR_Y + .55) - .06), .2, out=Y)
+    z = lean(NORTH + .45) - .06
+    R.board((EAST + .35, NORTH + .47, z), (WEST, NORTH + .47, z), .2, out=Y)
+    R.board((EAST + .37, NORTH + .45, z), (EAST + .37, REAR_Y, lean(REAR_Y) - .06), .2, out=X)
+    for yy, zz in ((MAIN_Y - .55, front(MAIN_Y - .55)), (REAR_Y + .55, rear(REAR_Y + .55))):          # 右の妻の破風
         R.board((EAST + .57, yy, zz - .1), (EAST + .57, r0, RIDGE - .1), .28, out=X)
         s = 1 if yy > r0 else -1
         k = [(EAST, yy, zz - .12), (EAST + .55, yy, zz - .12), (EAST + .55, r0, RIDGE - .12), (EAST, r0, RIDGE - .12)]
         rf.add(k if s > 0 else k[::-1], [(0, 1, 2, 3)], M["trim"], (.8, .75, .95))
-    for xa, xb_, yy, ye in ((HALL_W, EAST + .55, MAIN_Y, MAIN_Y - .55), (WEST - .5, x0, BED_Y, by)):  # 軒裏
+    for xa, xb_, yy, ye in ((HALL_W, EAST + .55, MAIN_Y, MAIN_Y - .55), (WEST - .5, x0, WEST_Y, by)):  # 軒裏
         z = front(ye) - .10
         rf.add([(xa, yy, z), (xb_, yy, z), (xb_, ye, z), (xa, ye, z)], [(0, 1, 2, 3)], M["trim"], (.85, .8, 1.0))
-    z = rear(NORTH + .55) - .10
-    rf.add([(LEFT[0], NORTH + .55, z), (EAST + .55, NORTH + .55, z), (EAST + .55, NORTH, z), (LEFT[0], NORTH, z)], [(0, 1, 2, 3)], M["trim"], (.85, .8, 1.0))
+    for xa, xb_, yy, ye, z in ((WEST, EAST + .55, REAR_Y, REAR_Y + .55, rear(REAR_Y + .55) - .10), (WEST, EAST + .35, NORTH, NORTH + .45, lean(NORTH + .45) - .10)):
+        rf.add([(xa, ye, z), (xb_, ye, z), (xb_, yy, z), (xa, yy, z)], [(0, 1, 2, 3)], M["trim"], (.85, .8, 1.0))
     # 屋根窓3つ
-    for xc in (5.05, 7.90, 10.75):
+    for xc in (4.90, 7.10, 12.15):
         yf = MAIN_Y + .65
         zf = front(yf) + .06
         d = F((xc - .82, yf, zf - .45), X)
@@ -397,38 +411,72 @@ def shell(M, coll, pane):
 
     # ================ 主屋の右・奥の壁 ================
     m2 = F((LIV[0], MAIN_Y, 0), X)
-    W((0, MAIN_Y, 0), X).fill(LIV[0], EAST, 4.0, front(MAIN_Y), P)
+    pw = [(11.40, 12.90, 4.86, 7.10), (9.90, 10.90, 5.86, 7.10)]       # 寝室の前のポーチの窓
+    front_wall = W((0, MAIN_Y, 0), X)
+    front_wall.fill(LIV[0], EAST, 4.0, front(MAIN_Y), P, pw)
     L = EAST - LIV[0]
-    for x in (.1, L - 1.75, L - .1):
+    for x in (.1, 7.70, L - .1):
         m2.wood(x, 4.1, x, front(MAIN_Y) - .12, .17)
-    m2.window(L - 1.42, L - .42, 5.55, 7.05, 2, 3, .1, .04, "frame", True, curtain=True)
-    creeper(v, M, (LIV[0], MAIN_Y, 4.2), X, 9.8, 3.4, [(.4, 0, 3), (1.2, 0, 3.4), (2.2, .4, 2.4), (8.0, .6, 2.4), (8.7, .2, 2.8)], 9)
-    w.poly([(EAST, MAIN_Y, 3.56), (EAST, SUN_ROOM[-1][1], 3.56), (EAST, SUN_ROOM[-1][1], BASE), (EAST, NORTH, BASE), (EAST, NORTH, 10.5), (EAST, RIDGE_Y, RIDGE - .1), (EAST, MAIN_Y, front(MAIN_Y))], M[P])
+    g_ = F((0, MAIN_Y, 0), X, True)
+    for (xa, xb_, z0, z1), n_ in zip(pw, (3, 2)):
+        front_wall.reveal(xa, xb_, z0, z1, T, "frame")
+        g_.window(xa, xb_, z0, z1, n_, 3, .1, .035, "frame", True)
+    clear = lambda x, z: not any(a_ - LIV[0] - .2 < x < b_ - LIV[0] + .2 and c_ - 4.2 - .25 < z for a_, b_, c_, _ in pw)
+    creeper(v, M, (LIV[0], MAIN_Y, 4.2), X, 9.8, 3.4, [(.4, 0, 3), (1.2, 0, 3.4), (2.2, .4, 2.4), (5.2, 2.0, 1.4), (9.75, 0, 3.0)], 9, mask=clear)
+    # ---- 寝室の前のポーチ：ガラス屋根から光を入れ、窓ごしに前庭が見える ----
+    xa, xb_, ya = *PORCH2, MAIN_Y + T
+    zp = 4.12                                              # 床（下のリビングの天井より上）
+    W((0, ya, 0), XM).fill(-xb_, -xa, zp, front(ya) - .05, I["plaster"], [(-b_, -a_, c_, d_) for a_, b_, c_, d_ in pw])
+    bw = (10.726, 11.765, FB + .62, FB + 2.70)             # 寝室の窓（upstairs.bedroom と同じ位置）
+    b = W((0, BED_Y, 0), X)
+    b.fill(xa, xb_, zp, front(BED_Y) - .05, I["plaster"], [bw])
+    opening(b, F((0, BED_Y, 0), X), *bw, .19)
+    for x, s in ((xa, 1), (xb_, -1)):
+        w.poly([(x, ya, zp), (x, BED_Y, zp), (x, BED_Y, front(BED_Y) - .05), (x, ya, front(ya) - .05)][::s], I["plaster"])
+    n_ = 24
+    for k in range(n_):                                    # 床板
+        yy = ya + (BED_Y - ya) * k / n_
+        w.box((xa, yy + .003, zp - .04), (xb_, yy + (BED_Y - ya) / n_ - .003, zp), M["timber"], w.jitter(.14, .05))
+    w.poly([(EAST, MAIN_Y, 3.56), (EAST, SUN_ROOM[-1][1], 3.56), (EAST, SUN_ROOM[-1][1], BASE), (EAST, NORTH, BASE), (EAST, NORTH, lean(NORTH)), (EAST, REAR_Y, lean(REAR_Y)),
+            (EAST, REAR_Y, rear(REAR_Y)), (EAST, RIDGE_Y, RIDGE - .1), (EAST, MAIN_Y, front(MAIN_Y))], M[P])
     a = F((EAST, 0, 0), Y)
-    for y in (3.3, 13.0, NORTH - .1):
-        a.wood(y, 7.6 if y < 12 else 0, y, min(front(y), rear(y)) - .15, .18)
+    for y, z0, z1 in ((3.3, 7.6, front(3.3)), (13.0, 0, rear(13.0)), (REAR_Y - .1, 7.9, rear(REAR_Y)), (NORTH - .1, 0, lean(NORTH))):
+        a.wood(y, z0, y, z1 - .15, .18)
     for y in (RIDGE_Y - 1.5, RIDGE_Y, RIDGE_Y + 1.5):
         a.wood(y, 10.6, y, min(front(y), rear(y)) - .25, .16)
-    a.wood(6.6, 10.6, NORTH, 10.6, .2)
+    a.wood(6.6, 10.6, REAR_Y, 10.6, .2)
     a.wood(12.3, 6.3, NORTH, 6.3, .2)
     a.window(13.3, 14.7, 1.0, 3.2, 2, 3, .11, .045, "frame", True)
     a.window(RIDGE_Y - .55, RIDGE_Y + .55, 11.0, 12.4, 3, 3, .11, .03, "frame_light", True)
-    # 奥の壁：2階は廊下の窓
+    # 奥の壁：廊下の棟（2階は廊下の窓）と、その屋根の上に見える主屋の壁（左の3つは3階ホールの窓）
     k = W((0, NORTH, 0), XM)
     kf = F((0, NORTH, 0), XM)
     cw = [(-c_ - .875, -c_ + .875, F2 + 1.02, F2 + 3.15) for c_ in upstairs.WINDOWS]
-    k.fill(-EAST, -LEFT[0], BASE, 10.5, P, cw)
+    k.fill(-EAST, -LEFT[0], BASE, 7.38, P, cw)
+    k.fill(-WEST, -LEFT[0], 7.38, 10.5, P)
     for h in cw:
-        opening(k, kf, *h, .16)
+        opening(k, kf, *h, .15)
         kf.window(h[0] + .12, h[1] - .12, 1.0, 3.3, 2, 3, .11, .045, "frame", True)
     for x in [-EAST + .1] + [(p_[1] + q_[0]) / 2 for p_, q_ in zip(cw, cw[1:])] + [-LEFT[0] - .1]:
-        kf.wood(x, 0, x, 10.45, .18)
-    for z in (4.3, 6.35, 10.3):
-        kf.wood(-EAST, z, -LEFT[0], z, .22, .06)
+        kf.wood(x, 0, x, 7.20 if x < -WEST else 10.45, .18)
+    for x0, z in ((-EAST, 4.3), (-EAST, 7.08), (-WEST, 10.3)):
+        kf.wood(x0, z, -LEFT[0], z, .22, .06)
+    for x in (14.75, 17.35):
+        kf.window(x, x + 1.35, 7.75, 9.45, 2, 3, .11, .045, "frame", True)
+    u, uf = W((0, REAR_Y, 0), XM), F((0, REAR_Y, 0), XM)
+    nw = [(-c_ - .62, -c_ + .62, F3 + 1.50, F3 + 2.80) for c_ in upstairs.NORTH_WINDOWS]
+    u.fill(-EAST, -WEST, 7.60, rear(REAR_Y), P, nw)
+    for h in nw:
+        opening(u, uf, *h, .19)
+    for x in (-11.8, -8.6, -5.4, -1.6, 10.9):
+        uf.window(x - .55, x + .55, 8.05, 9.65, 2, 3, .1, .04, "frame", True)
+    for x in (-EAST + .1, -10.2, -7.0, -3.5, .3, 3.0, 9.05, 12.4, -WEST - .1):
+        uf.wood(x, 7.75, x, rear(REAR_Y) - .12, .17)
+    uf.wood(-EAST, 10.45, -WEST, 10.45, .2)
     kf.rect(-EAST, -LEFT[0], BASE, .12, 0, .06, "coping", .85)          # 足元の石
     F((LEFT[0], NORTH, 0), YM).rect(0, NORTH - LEFT[2], BASE, .12, 0, .06, "coping", .85)
     F((EAST, 0, 0), Y).rect(12.0, NORTH, BASE, .12, 0, .06, "coping", .85)
-    creeper(v, M, (EAST, NORTH, 0), XM, 6.0, 9.5, [(.6, 0, 5), (1.7, 0, 6), (3.4, 0, 4)], 3)
+    creeper(v, M, (EAST, NORTH, 0), XM, 6.0, 6.9, [(.6, 0, 5), (1.7, 0, 6), (3.4, 0, 4)], 3, mask=lambda x, z: not (2.1 < x < 4.4 and z > 4.3))
 
     # ================ リビングの低い切妻 ================
     x0, x1, y0 = LIV
@@ -503,8 +551,11 @@ def shell(M, coll, pane):
     S = SUN_ROOM
     lo = [(S[0][0] + .15, S[0][1] - o), (S[1][0] + o * .41, S[1][1] - o), (S[2][0] + o, S[2][1] - o * .41), (S[2][0] + o, 11.5)]
     hi = [(S[0][0] + .15, 4.40), (16.90, 4.40), (19.10, 6.60), (19.10, 11.5)]
+    xc, k = EAST + .05, 12 / 18                            # 主屋の正面の壁に当たる所（x < xc）は、壁で止める
+    R.slope((*lo[0], za), (xc, lo[0][1], za), *[(x, lo[0][1] + (hi[0][1] - lo[0][1]) * k, za + (4.95 - za) * k) for x in (xc, lo[0][0])], row=.2, wid=.24)
     for i in range(3):
-        R.slope((*lo[i], za), (*lo[i + 1], za), (*hi[i + 1], 4.95), (*hi[i], 4.95), row=.2, wid=.24)
+        a_, b_ = ((xc, lo[0][1]), (xc, hi[0][1])) if i == 0 else (lo[i], hi[i])
+        R.slope((*a_, za), (*lo[i + 1], za), (*hi[i + 1], 4.95), (*b_, 4.95), row=.2, wid=.24)
         n_ = unit(np.cross(np.subtract((*lo[i + 1], 0), (*lo[i], 0)), (0, 0, 1)))
         R.board((*lo[i], za - .08), (*lo[i + 1], za - .08), .2, .08, out=n_)
         rf.add([(*lo[i], za - .16), (*S[i], za - .16), (*S[i + 1], za - .16), (*lo[i + 1], za - .16)], [(0, 1, 2, 3)], M["trim"], (.6, .55, .65))
@@ -530,7 +581,8 @@ def shell(M, coll, pane):
     lc, lw_ = (x0 + x1) / 2, (x1 - x0) / 2
     top = 10.35
     w.poly([(x0, y0, BASE), (x1, y0, BASE), (x1, y0, top), (x0, y0, top)], M[P], .85)
-    w.poly([(x1, y0, BASE), (x1, BED_Y, BASE), (x1, BED_Y, top), (x1, y0, top)], M[P], .85)
+    w.poly([(x1, y0, BASE), (x1, WEST_Y, BASE), (x1, WEST_Y, top), (x1, y0, top)], M[P], .85)
+    w.poly([(x1, REAR_Y, 7.3), (x1, NORTH, 7.3), (x1, NORTH, top), (x1, REAR_Y, top)], M[P], .85)     # 廊下の棟の屋根より上
     w.poly([(x0, NORTH, BASE), (x0, y0, BASE), (x0, y0, top), (x0, NORTH, top)], M[P], .85)
     ap = top + lw_ * 1.25 + .1
     for y, s in ((y0, 1), (NORTH, -1)):
@@ -540,18 +592,20 @@ def shell(M, coll, pane):
     for s in (-1, 1):
         p = Pitch(rf, M, -s * kl, 0, ap + s * kl * lc, (lc + s * (lw_ + .5), 0))
         e, ze = lc + s * (lw_ + .5), ap - kl * (lw_ + .5)
-        if s > 0:                                          # 主屋の中では軒を出さない（廊下に入ってしまう）
-            p.slates([(lc, y0 - .5), (e, y0 - .5), (e, BED_Y), (lc, BED_Y)])
-            p.slates([(lc, BED_Y), (x1, BED_Y), (x1, NORTH + .5), (lc, NORTH + .5)])
+        if s > 0:                                          # 主屋の中では軒を出さない
+            p.slates([(lc, y0 - .5), (e, y0 - .5), (e, WEST_Y), (lc, WEST_Y)])
+            p.slates([(lc, WEST_Y), (x1, WEST_Y), (x1, REAR_Y), (lc, REAR_Y)])
+            p.slates([(lc, REAR_Y), (e, REAR_Y), (e, NORTH + .5), (lc, NORTH + .5)])
+            R.board((e, REAR_Y, ze - .08), (e, NORTH + .5, ze - .08), .16, out=X)
         else:
             p.slates([(lc, y0 - .5), (e, y0 - .5), (e, NORTH + .5), (lc, NORTH + .5)])
         q = [(e, y0 - .5, ze - .12), (lc, y0 - .5, ap - .12), (lc, y0, ap - .12), (e, y0, ze - .12)]
         rf.add(q if s > 0 else q[::-1], [(0, 1, 2, 3)], M["trim"], (.75, .72, .85))
         R.board((e, y0 - .52, ze - .09), (lc, y0 - .52, ap - .09), .28)
-        R.board((e, y0 - .5, ze - .08), (e, BED_Y if s > 0 else NORTH + .5, ze - .08), .16, out=(s, 0, 0))
+        R.board((e, y0 - .5, ze - .08), (e, WEST_Y if s > 0 else NORTH + .5, ze - .08), .16, out=(s, 0, 0))
     R.cap((lc, y0 - .5, ap), (lc, NORTH + .5, ap))
     R.board((x0 - .5, NORTH + .52, top - .715), (lc, NORTH + .52, ap - .09), .28, out=Y)
-    R.board((x1, NORTH + .52, top - .09), (lc, NORTH + .52, ap - .09), .28, out=Y)
+    R.board((x1 + .5, NORTH + .52, top - .715), (lc, NORTH + .52, ap - .09), .28, out=Y)
     a = F((x0, y0, 0), X)
     a.wood(0, 10.25, 2 * lw_, 10.25, .2)
     a.wood(0, 6.35, 2 * lw_, 6.35, .2)
@@ -668,7 +722,8 @@ def sun_room(M, I, coll, pane):
     w = Wall(m, M, (xw, 0, 0), Y)
     door = (living.EY - .51, living.EY + .91, 0, 2.50)
     w.fill(S[0][1] - .3, S[0][1], BASE, 4.05, "plaster")
-    w.fill(S[0][1], yn, BASE, 4.05, I["plaster"], [door])
+    w.fill(S[0][1], BED_Y, BASE, 4.05, I["plaster"], [door])
+    w.fill(BED_Y, yn, BASE, 3.66, I["plaster"], [door])       # この上は寝室の床
     w.reveal(*door, .27, "frame_light", bottom=False)
     c = Face(m, M, (xw, 0, 0), Y)
     for a, b, z0, z1 in ((door[0] - .12, door[0], 0, 2.62), (door[1], door[1] + .12, 0, 2.62), (door[0], door[1], 2.50, 2.62)):
@@ -766,7 +821,11 @@ def doors(I, coll, pane):
     three = ((.24, 1.0), (1.12, 1.62), (1.74, None))
     a, b = hall.DOOR_R
     panel_leaf("Door_Living", (living.X0 - .03, a + .004, 0), (0, 1, 0), b - a - .008, hall.DOOR_H - .006, ("wood_liv", "wood_door"), three, -86)
-    panel_leaf("Door_Bedroom", (-10.70 - .004, upstairs.BED[3] + .03, F2), (-1, 0, 0), .90 - .008, 2.144, ("wood_cor_door", "wood_cab"), ((.22, 1.10), (1.26, None)), 84)
+    a, b = upstairs.BED_DOOR                               # 寝室の床は廊下より1段高いので、敷居を踏み段にして、扉は寝室の側へ開く
+    panel_leaf("Door_Bedroom", (b - .004, upstairs.BED[3] - .045, FB), (-1, 0, 0), b - a - .008, 2.22 - hall.R - .006, ("wood_cor_door", "wood_cab"), ((.22, 1.10), (1.26, None)), 120)
+    m = Mesh(seed=531)
+    m.box((a, upstairs.BED[3] - .01, F2 - .02), (b, upstairs.CY0 + .012, FB + .004), I["wood_cor_door"], None, .006)
+    m.to_object("Door_Bedroom_Step", coll)
 
 
 # ------------------------------------------------------------------ 検査
@@ -785,8 +844,9 @@ def check(rooms):
             top = np.where(np.abs(x) < HALL_W, np.maximum(top, HAP - HS * np.abs(x)), top)
             top = np.where(in_x(LIV[0], LIV[1]) & (y < MAIN_Y), LAP - LS * np.abs(x - LC), top)
             top = np.where(x < WEST, 10.35 + 1.25 * ((WEST - LEFT[0]) / 2 - np.abs(x - (LEFT[0] + WEST) / 2)), top)
+            top = np.where((y > REAR_Y) & (x > WEST), lean(y), top)
             top = np.where(y < HALL_Y, 3.62, top)
-            lo = np.select([x < WEST, x < LAND[0], x < -HALL_W, x < HALL_W, x < LIV[1]], [LEFT[2], BED_Y, LAND[2], HALL_Y, LIV[2]], MAIN_Y)
+            lo = np.select([x < WEST, x < LAND[0], x < -HALL_W, x < HALL_W, x < LIV[1]], [LEFT[2], WEST_Y, LAND[2], HALL_Y, LIV[2]], MAIN_Y)
             lo = np.where(np.abs(x) < PORCH_X, PORCH_Y, lo)
             lo = np.where((np.abs(x) < HALL_W) & (z < .1), np.minimum(lo, hall.SCREEN - .25), lo)          # 玄関の箱の脇の石の台
             out = np.max([LEFT[0] - x, x - EAST, y - NORTH, lo - y, z - top])

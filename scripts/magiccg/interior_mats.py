@@ -11,10 +11,9 @@
 import numpy as np
 
 from . import patterns as pt
+from .hall import F2, F3, R
 from .kit import srgb, unit
 from .materials import branch_image, coords, dabs, finish, new_mat
-
-FLOOR2 = 6.408                 # 2階の床の高さ（hall.F2 と同じ）
 
 
 # ------------------------------------------------------------------ 木目の向き
@@ -297,11 +296,11 @@ def window(name, key, look=None, shine=1.0):
     return quiet(finish(m, t, mx.outputs[0], (.8, .85, .95), haze=False))
 
 
-def look_woods(t):
-    """廊下の窓の外：かすんだ森。縦の幹と、明るい空"""
+def look_woods(t, floor=F2):
+    """廊下の窓の外：かすんだ森。縦の幹と、明るい空。floor=その階の床の高さ"""
     p = coords(t)
     s = t.n("ShaderNodeSeparateXYZ", Vector=p).outputs
-    z = t.math("SUBTRACT", s[2], FLOOR2)
+    z = t.math("SUBTRACT", s[2], floor)
     leaf = t.noise(p, 1.5, 5.0, .62, .4)
     trunk = t.noise(t.vmath("MULTIPLY", p, (2.6, 1, .16)), 1.0, 3.0, .55)
     k = t.math("ADD", t.math("MULTIPLY", leaf, .75), t.math("ADD", t.math("MULTIPLY", trunk, .45), t.math("MULTIPLY", t.math("SUBTRACT", z, 2.0), .07)))
@@ -312,7 +311,7 @@ def look_garden(t):
     """寝室の窓の外：青空と、朝もやの木立"""
     p = coords(t)
     s = t.n("ShaderNodeSeparateXYZ", Vector=p).outputs
-    z = t.math("SUBTRACT", s[2], FLOOR2)
+    z = t.math("SUBTRACT", s[2], F2 + R)                         # 寝室の床からの高さ
     edge = t.math("ADD", z, t.math("MULTIPLY", t.math("SUBTRACT", t.noise(p, 3.4, 5.0, .65), .5), .55))
     f = t.noise(p, 13.0, 4.0, .72)
     trees = t.ramp(f, [(.34, srgb("#C2C7C6")), (.50, srgb("#DADDDC")), (.68, srgb("#F6F7F6"))])
@@ -470,7 +469,7 @@ def build():
     M["win_sky"] = window("Window_Skylight", "sky")
     M["win_hall"] = window("Window_Hall_Front", "front")
     M["win_door"] = window("Window_Front_Door", "door")
-    M["win_well"] = window("Window_Stairwell", "well", look_woods)
+    M["win_well"] = window("Window_Stairwell", "well", lambda t: look_woods(t, F3))
     M["win_cor"] = window("Window_Corridor", "cor", look_woods)
     M["win_bed"] = window("Window_Bedroom", "bed", look_garden)
     M["win_liv"] = window("Window_Living", "liv", look_branches, .5)
