@@ -461,7 +461,8 @@ def shell(M, I, coll, pane):
     m2 = F((LIV[0], MAIN_Y, 0), X)
     pw = [(11.40, 12.90, 4.86, 7.10), (9.90, 10.90, 5.86, 7.10)]       # 寝室の前のポーチの窓
     front_wall = W((0, MAIN_Y, 0), X)
-    front_wall.fill(LIV[0], EAST, 4.0, front(MAIN_Y), P, pw)
+    front_wall.fill(LIV[0], EAST, 4.0, front(MAIN_Y), P, pw + [pl.WIN_SEWING])
+    opening(front_wall, F((0, MAIN_Y, 0), X), *pl.WIN_SEWING, .20)
     L = EAST - LIV[0]
     for x in (.1, 7.70, L - .1):
         m2.wood(x, 4.1, x, front(MAIN_Y) - .12, .17)
@@ -469,7 +470,7 @@ def shell(M, I, coll, pane):
     for (xa, xb_, z0, z1), n_ in zip(pw, (3, 2)):
         front_wall.reveal(xa, xb_, z0, z1, T, "frame")
         g_.window(xa, xb_, z0, z1, n_, 3, .1, .035, "frame", True)
-    off = lambda x, z: not any(a_ - LIV[0] - .2 < x < b_ - LIV[0] + .2 and c_ - 4.2 - .25 < z for a_, b_, c_, _ in pw)
+    off = lambda x, z: not any(a_ - LIV[0] - .2 < x < b_ - LIV[0] + .2 and c_ - 4.2 - .25 < z for a_, b_, c_, _ in pw + [pl.WIN_SEWING])
     creeper(v, M, (LIV[0], MAIN_Y, 4.2), X, 9.8, 3.4, [(.4, 0, 3), (1.2, 0, 3.4), (2.2, .4, 2.4), (5.2, 2.0, 1.4), (9.75, 0, 3.0)], 9, mask=off)
     # ---- 寝室の前のポーチ：ガラス屋根から光を入れ、窓ごしに前庭が見える ----
     xa, xb_, ya = *PORCH2, MAIN_Y + T

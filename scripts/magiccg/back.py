@@ -148,6 +148,7 @@ def linen(M, coll):
     h = pl.F2 + 2.22 - pl.FB
     r.door(r.N, *pl.D_JIB, G, h, .075, .09)
     r.floor_hole = pl.WELL1
+    r.door(r.S, *pl.D_SEWING, G)
     r.finish("plaster_warm", None, None, G, floor=boards(M, W, r, "y", .13), hole=pl.WELL2, trim=G)
     m = r.m
     well(m, M, pl.WELL2, r.z + r.H, pl.FS, M["plaster_warm"], W)
@@ -159,7 +160,7 @@ def linen(M, coll):
     m = r.m
     e, s = r.E.w, r.S.w
     rack(e, *r.E.span(8.2, 13.1), (.12, .55, .95, 1.35, 1.75), .46, G, 1, top=2.12)
-    rack(s, *r.S.span(3.6, 6.3), (.12, .55, .95, 1.35, 1.75), .42, G, 2, top=2.12)
+    rack(s, *r.S.span(3.6, 6.2), (.12, .55, .95, 1.35, 1.75), .42, G, 2, top=2.12)
     r.save("Shelves")
     m = r.m
     fu.place(m, 5.95, 11.2, 0, r.z)
@@ -170,10 +171,6 @@ def linen(M, coll):
     for k in range(5):
         with local(m, (.48, .0, .84 + k * .036), m.rng.uniform(-3, 3)):
             m.box((-.17, -.24, 0), (.17, .24, .034), M[("sheet", "linen", "linen_plain")[k % 3]], None, .012)
-    fu.place(m, 6.75, 7.75, 165, r.z)
-    pr.sewing_machine(m, M)
-    fu.place(m, 6.05, 7.78, 0, r.z)
-    pr.stool(m, M, .17, .46)
     fu.place(m, 5.1, 12.75, -90, r.z)
     basket(m, M, 0, 0, 0, .25, .28)
     fu.superbox(m, (0, 0, .27), (.38, .38, .14), M["linen_plain"], .7, nu=24, nv=10, crown=.4)
@@ -181,6 +178,62 @@ def linen(M, coll):
     r.m = r.mesh(9)
     r.lamps([("shade", 5.95, 11.2, .75), ("shade", 5.6, 8.4, .75)], 30)
     r.fill(18)
+
+
+def sewing(M, coll):
+    """裁縫室：リネン室の手前の小部屋。高い窓の下にミシン、まん中に裁ち台"""
+    r = Room(M, coll, "Sewing", pl.SEWING, 940)
+    G = "wood_white"
+    r.door(r.N, *pl.D_SEWING, G)
+    leaf("Door_Sewing", "y", r.y1, *pl.D_SEWING, r.z, 2.05, -1, "b", (G, G), FOUR, 86)
+    r.window(r.S, *pl.WIN_SEWING, G, 2, (.5,), sill=.08)
+    r.finish("plaster_sage", None, None, G, floor=boards(M, W, r, "x", .13), trim=G)
+    m = r.m
+    w, e, s = r.W.w, r.E.w, r.S.w
+    rack(w, *r.W.span(5.0, 6.8), (.12, .55, .95, 1.35, 1.75), .40, G, 11, top=2.12)
+    for k in range(6):                                                           # 壁に掛けた、色とりどりの糸巻き
+        s.rect(-6.85, -5.45, 1.22 + k * .13, 1.235 + k * .13, 0, .07, W, None, .003)
+        for j in range(16):
+            c = ("book_r", "book_y", "book_navy", "book_green", "petal_cream", "book_rust", "book_teal", "book_black", "velvet_rose")[(j * 5 + k * 3) % 9]
+            p = s.at(-6.80 + j * .087, 1.235 + k * .13, .036)
+            m.lathe([(.020, 0), (.020, .006), (.013, .009), (.013, .056), (.020, .059), (.020, .065)], M[W], p, 10)
+            m.lathe([(.017, .009), (.0185, .032), (.017, .056)], M[c], p, 12)
+    for q in ((-6.90, -6.85), (-5.45, -5.40)):
+        s.rect(*q, 1.16, 1.98, 0, .075, W, None, .004)
+    r.save("Shelves")
+    m = r.m
+    fu.place(m, 4.30, 3.95, 90, r.z)
+    pr.sewing_machine(m, M)
+    fu.place(m, 4.30, 4.55, 0, r.z)
+    pr.stool(m, M, .17, .46)
+    fu.place(m, 5.55, 5.25, 0, r.z)
+    kitchen_table(m, M, 1.7, .85, .86)
+    for a, b, c, mat, h in ((-.80, .10, 9, "velvet_blue", .004), (-.30, .55, -14, "curtain_rose", .008)):       # 裁ちかけの布
+        with local(m, ((a + b) / 2, 0, .86), c):
+            m.box((-(b - a) / 2, -.30, 0), ((b - a) / 2, .28, h), M[mat], None, .002)
+    for k, mat in enumerate(("quilt_blue", "curtain_wine", "dress_c")):          # 巻いた布
+        pr.rolled(m, M, (.62 + .09 * k, -.36, .91), (.62 + .09 * k, .34, .91), .042, mat)
+    with local(m, (.30, -.24, .872), 35):                                        # 裁ちばさみ
+        for t in (-1, 1):
+            m.beam((t * .004, .01, 0), (-t * .006, .15, 0), .018, .004, M["tin"])
+            a = np.linspace(0, 2 * np.pi, 15)
+            m.tube(np.stack([t * .028 + np.cos(a) * .020, -.045 + np.sin(a) * .032, np.zeros(15)], 1), .004, M["cast_iron"], sides=6)
+            m.beam((0, .01, 0), (t * .020, -.018, 0), .009, .005, M["cast_iron"])
+    r.save("Table")
+    m = r.m
+    fu.place(m, 6.95, 4.05, 215, r.z)
+    pr.dress_form(m, M)
+    fu.place(m, 6.90, 4.95, 180, r.z)
+    pr.cheval(m, M, mat=W)
+    fu.place(m, 3.95, 4.00 + .72, 0, r.z)
+    basket(m, M, -.18, .42, 0, .20, .26)
+    e.m = m
+    m.world()
+    e.picture(*r.E.span(5.55, 6.05), 1.40, 1.90, "wood_oak", "canvas_birch", .03)
+    r.save("Things")
+    r.rug(4.85, 6.35, 3.75, 4.65, "rug_hall", True)
+    r.lamps([("shade", 5.55, 5.25, .80)], 34)
+    r.fill(9, (2.2, 2.0))
 
 
 def iron(m, M):
@@ -326,6 +379,7 @@ def drying(M, coll):
 def build(M, coll):
     pantry(M, coll)
     linen(M, coll)
+    sewing(M, coll)
     stairtop(M, coll)
     garret(M, coll)
     drying(M, coll)
