@@ -915,7 +915,7 @@ def sun_room(M, I, coll, pane):
 
 
 # ------------------------------------------------------------------ 開け閉めできる扉
-OPENINGS = {"front": 0, "living": .20, "living_in": 0, "bedroom": .15, "bedroom_in": 0, "living_kitchen": .20, "kitchen_in": 0, "kitchen_back": 0,
+OPENINGS = {"front": 0, "living": .20, "living_in": 0, "bedroom": .15, "bedroom_in": 0, "living_kitchen": .20, "living_sun": 0, "kitchen_in": 0, "kitchen_back": 0,
             "hall_left": .10, "side_l": .12, "side_r": .12, "kitchen_pantry": .10, "guest": .075, "billiard": .075, "bath": .075, "jib": .075, "link": .175,
             "porch": .175, "study": .10, "balcony": .33, "balcony_s": .33}
 
@@ -976,6 +976,9 @@ def doors(I, coll, pane):
     panel_leaf("Door_Living", (living.X0 - .03, a + .004, 0), (0, 1, 0), b - a - .008, hall.DOOR_H - .006, ("wood_liv", "wood_door"), three, -86)
     a, b = living.KITCHEN
     panel_leaf("Door_Kitchen", (b - .004, kitchen.Y0 - .03, 0), (-1, 0, 0), b - a - .008, hall.DOOR_H - .006, ("wood_kit", "wood_liv"), three, -88)
+    ya, ym, yb = living.FRENCH                             # サンルームへの両開きのガラス扉。サンルームの側へ開く
+    for n_, y0, y1, s in (("R", ya, ym - .004, "a"), ("L", ym + .004, yb, "b")):
+        rooms.leaf("Door_Sunroom_" + n_, "x", living.X1 + .085, y0, y1, .008, 2.012, 1, s, ("wood_liv", "wood_liv"), (.2, .4, .6, .8), 84, "glass")
     a, b = kitchen.BACK_DOOR                               # 勝手口。Z 回転 0 で閉まり、90 で台所の側へ開く
     hinge = np.array([kitchen.X1 + .03, a + .004, 0])
     m = Mesh(seed=532)
@@ -1013,7 +1016,7 @@ def doors(I, coll, pane):
             continue
         m, th = Mesh(seed=533), q["th"]
         if q["kind"] == "glass":
-            rooms.glass_leaf(Wall(m, I, face * th / 2, u), 0, width, height, mats[0], th, pane="win_kit")
+            rooms.glass_leaf(Wall(m, I, face * th / 2, u), 0, width, height, mats[0], th, pane="win_kit", **({"rows": q["rows"]} if q["rows"] else {}))
         else:                                              # 廊下の側は、壁と同じ腰板としっくい。リネン室の側は、ただの板戸
             for v, mat in ((n, q["mats"][0]), (-n, q["mats"][1])):
                 k = np.cross((0, 0, 1.0), v)               # その面から見た右

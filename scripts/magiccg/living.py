@@ -11,12 +11,13 @@ import numpy as np
 from . import furniture as fu
 from .hall import DOOR_H, DOOR_R, HX
 from .kit import Mesh
-from .parts import Wall, corbel, curtain, fringe, sweep
+from .parts import OPEN, Wall, corbel, curtain, fringe, sweep
 
 EX, EY = 4.10, 6.97
 X0, X1, Y0, Y1 = HX + .20, 11.77, 1.50, 8.00
 H = 3.60                                 # 天井（回り縁の上）
 KITCHEN = (10.35, 11.25)                 # 台所への扉（x）。北の壁の奥
+FRENCH = (EY - .46, EY + .20, EY + .86)  # サンルームへのガラス扉（y）。手前の端・合わせ目・奥の端
 W, WD = "wood_liv", "wood_liv_dark"
 at = lambda a, s: (EX + a, EY - s)
 
@@ -164,7 +165,7 @@ def band(w, x0, x1):
 
 
 def french_door(w, x0, x1, h, top):
-    """格子ガラスの両開き扉と、小さな手すり子の並ぶ欄間"""
+    """格子ガラスの両開き扉と、小さな手すり子の並ぶ欄間。動かせる扉を別に置くとき（parts.OPEN に登録があるとき）は扉板を作らない"""
     m, M = w.m, w.M
     w.rect(x0, x0 + .05, 0, top, -.10, .02, W, None, .006)
     w.rect(x1 - .05, x1, 0, top, -.10, .02, W, None, .006)
@@ -180,8 +181,10 @@ def french_door(w, x0, x1, h, top):
         m.lathe([(.016, 0), (.016, L * .10), (.007, L * .16), (.015, L * .34), (.018, L * .45), (.010, L * .62), (.006, L * .74), (.013, L * .82), (.016, L * .90), (.016, L)], M[W], (x, .045, za), seg=10, tint=1.25)
     m.world()
     mid = (x0 + x1) / 2
-    w.rect(mid - .02, mid + .02, 0, h, -.092, -.075, W)          # 合わせ目の奥をふさぐ
     w.rect(x0, x1, -.02, .008, -.10, 0, WD)                      # くつずり
+    if "living_sun" in OPEN:
+        return
+    w.rect(mid - .02, mid + .02, 0, h, -.092, -.075, W)          # 合わせ目の奥をふさぐ
     for a, b, k in ((x0 + .05, mid - .004, "r"), (mid + .004, x1 - .05, "l")):
         w.quad(a, b, 0, h, "win_door_liv", -.095)
         w.sash(a, b, 0, h, 2, [.215, .41, .605, .80], W, .030, .095, -.035, .045)
