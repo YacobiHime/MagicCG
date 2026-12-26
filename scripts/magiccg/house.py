@@ -8,6 +8,7 @@
   大きな切妻（5枚の窓）  … 玄関ホール。天窓に光を入れるため、屋根の一部がガラス
   その左奥の高い切妻     … 3階ホール（奥の窓は、廊下の棟の屋根ごしに外を向く）
   手前の低い切妻         … リビング（窓の位置は内観と同じ）
+  リビングの奥           … 台所。北と東に窓、東に勝手口（外の石段でテラスと裏庭へ出る）
   サンルーム             … リビングのガラス扉の先
   奥の低い棟             … 2階の廊下（窓は北の壁に並ぶ）
   主屋の右の2階          … 寝室。窓の外は、大屋根の下のガラス屋根のポーチ（光を入れるための空間で、出入りはできない）
@@ -19,7 +20,7 @@ import math
 import numpy as np
 
 from . import furniture as fu
-from . import hall, living, parts, upstairs
+from . import hall, kitchen, living, parts, upstairs
 from .interior_mats import grain_uv, worn_edges
 from .kit import Mesh, unit
 from .mansion import COURT, Face, Roof, chimney, creeper
@@ -89,7 +90,7 @@ def clear_glass(name, tint=(.93, .95, .97), haze=0.0, haze_col=(.85, .88, .92)):
 def see_through(I):
     """内観の「光る窓」を、外が見える本物のガラスに差し替える"""
     pane = clear_glass("House_Glass")
-    for k in ("win_hall", "win_door", "win_well", "win_cor", "win_bed", "win_liv"):
+    for k in ("win_hall", "win_door", "win_well", "win_cor", "win_bed", "win_liv", "win_kit"):
         I[k] = pane
     I["win_sky"] = clear_glass("House_Skylight_Glass", (.96, .97, .98), .30)
     I["win_door_liv"] = clear_glass("House_Door_Glass", (.90, .92, .93), .22)
@@ -437,26 +438,34 @@ def shell(M, I, coll, pane):
     for k in range(n_):                                    # 床板
         yy = ya + (BED_Y - ya) * k / n_
         w.box((xa, yy + .003, zp - .04), (xb_, yy + (BED_Y - ya) / n_ - .003, zp), M["timber"], w.jitter(.14, .05))
-    w.poly([(EAST, MAIN_Y, 3.56), (EAST, SUN_ROOM[-1][1], 3.56), (EAST, SUN_ROOM[-1][1], BASE), (EAST, NORTH, BASE), (EAST, NORTH, lean(NORTH)), (EAST, REAR_Y, lean(REAR_Y)),
+    w.poly([(EAST, MAIN_Y, 3.56), (EAST, NORTH, 3.56), (EAST, NORTH, lean(NORTH)), (EAST, REAR_Y, lean(REAR_Y)),
             (EAST, REAR_Y, rear(REAR_Y)), (EAST, RIDGE_Y, RIDGE - .1), (EAST, MAIN_Y, front(MAIN_Y))], M[P])
+    ew = W((EAST, 0, 0), Y)                                # サンルームより奥の1階：台所の窓と勝手口
+    ke, kd = kitchen.WIN_E, (*kitchen.BACK_DOOR, 0, hall.DOOR_H)
+    ew.fill(SUN_ROOM[-1][1], NORTH, BASE, 3.56, P, [ke, kd])
+    ef = F((EAST, 0, 0), Y)
+    opening(ew, ef, *ke, .15)
+    opening(ew, ef, *kd, .15, sill=False)
     a = F((EAST, 0, 0), Y)
-    for y, z0, z1 in ((3.3, 7.6, front(3.3)), (13.0, 0, rear(13.0)), (REAR_Y - .1, 7.9, rear(REAR_Y)), (NORTH - .1, 0, lean(NORTH))):
+    for y, z0, z1 in ((3.3, 7.6, front(3.3)), (13.24, 0, rear(13.24)), (REAR_Y - .1, 7.9, rear(REAR_Y)), (NORTH - .1, 0, lean(NORTH))):
         a.wood(y, z0, y, z1 - .15, .18)
     for y in (RIDGE_Y - 1.5, RIDGE_Y, RIDGE_Y + 1.5):
         a.wood(y, 10.6, y, min(front(y), rear(y)) - .25, .16)
     a.wood(6.6, 10.6, REAR_Y, 10.6, .2)
     a.wood(12.3, 6.3, NORTH, 6.3, .2)
-    a.window(13.3, 14.7, 1.0, 3.2, 2, 3, .11, .045, "frame", True)
     a.window(RIDGE_Y - .55, RIDGE_Y + .55, 11.0, 12.4, 3, 3, .11, .03, "frame_light", True)
     # 奥の壁：廊下の棟（2階は廊下の窓）と、その屋根の上に見える主屋の壁（左の3つは3階ホールの窓）
     k = W((0, NORTH, 0), XM)
     kf = F((0, NORTH, 0), XM)
     cw = [(-c_ - .875, -c_ + .875, F2 + 1.02, F2 + 3.15) for c_ in upstairs.WINDOWS]
-    k.fill(-EAST, -LEFT[0], BASE, 7.38, P, cw)
+    kn = (-kitchen.WIN_N[1], -kitchen.WIN_N[0], *kitchen.WIN_N[2:])       # 台所の窓
+    k.fill(-EAST, -LEFT[0], BASE, 7.38, P, cw + [kn])
+    opening(k, kf, *kn, .15)
     k.fill(-WEST, -LEFT[0], 7.38, 10.5, P)
     for h in cw:
         opening(k, kf, *h, .15)
-        kf.window(h[0] + .12, h[1] - .12, 1.0, 3.3, 2, 3, .11, .045, "frame", True)
+        if h[1] < kn[0] or h[0] > kn[1]:                   # 台所のほかは、映り込みだけの窓
+            kf.window(h[0] + .12, h[1] - .12, 1.0, 3.3, 2, 3, .11, .045, "frame", True)
     for x in [-EAST + .1] + [(p_[1] + q_[0]) / 2 for p_, q_ in zip(cw, cw[1:])] + [-LEFT[0] - .1]:
         kf.wood(x, 0, x, 7.20 if x < -WEST else 10.45, .18)
     for x0, z in ((-EAST, 4.3), (-EAST, 7.08), (-WEST, 10.3)):
@@ -475,8 +484,10 @@ def shell(M, I, coll, pane):
     uf.wood(-EAST, 10.45, -WEST, 10.45, .2)
     kf.rect(-EAST, -LEFT[0], BASE, .12, 0, .06, "coping", .85)          # 足元の石
     F((LEFT[0], NORTH, 0), YM).rect(0, NORTH - LEFT[2], BASE, .12, 0, .06, "coping", .85)
-    F((EAST, 0, 0), Y).rect(12.0, NORTH, BASE, .12, 0, .06, "coping", .85)
-    creeper(v, M, (EAST, NORTH, 0), XM, 6.0, 6.9, [(.6, 0, 5), (1.7, 0, 6), (3.4, 0, 4)], 3, mask=lambda x, z: not (2.1 < x < 4.4 and z > 4.3))
+    for a_, b_, z in ((12.0, kd[0] - .10, .12), (kd[0] - .10, kd[1] + .10, -.03), (kd[1] + .10, NORTH, .12)):
+        ef.rect(a_, b_, BASE, z, 0, .06, "coping", .85)
+    kitchen_steps(w, M)
+    creeper(v, M, (EAST, NORTH, 0), XM, 6.0, 6.9, [(.6, 0, 5), (1.7, 0, 6), (3.4, 0, 4)], 3, mask=lambda x, z: not (2.1 < x < 4.4 and z > 4.3) and not (1.7 < x < 4.8 and .8 < z < 3.0))
 
     # ================ リビングの低い切妻 ================
     x0, x1, y0 = LIV
@@ -697,6 +708,24 @@ def shell(M, I, coll, pane):
         m.to_object("House_" + name, coll)
 
 
+def kitchen_steps(m, M):
+    """勝手口の外の石の踏み台と、裏庭へ下りる石段。手前はテラスの奥の端につながる"""
+    x0, x1, y0, y1 = EAST + .01, EAST + 1.45, 12.30, kitchen.BACK_DOOR[1] + .35
+    m.box((x0, y0, BASE), (x1, y1, -.14), M["rubble"], .8)
+    nx, ny = 2, 4
+    for i in range(nx):                                    # 敷石
+        for j in range(ny):
+            a, b = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
+            m.box((a + .004, b + .004, -.16), (a + (x1 - x0) / nx - .004 + (.04 if i == nx - 1 else 0), b + (y1 - y0) / ny - .004 + (.04 if j == ny - 1 else 0), -.012), M["coping"], m.jitter(.12, .04), bevel=.014)
+    n, t = 6, .30
+    ya = 13.05                                             # 石段は、テラスの石積みをよけて奥の側だけ
+    h = -COURT / (n + 1)
+    for k in range(n):
+        z = -.012 - h * (k + 1)
+        for a, b in ((ya, (ya + y1) / 2), ((ya + y1) / 2, y1)):
+            m.box((x1 + k * t - .02, a + .003, BASE), (x1 + (k + 1) * t + .03, b - .003, z), M["coping"], m.jitter(.14, .04), bevel=.016)
+
+
 # ------------------------------------------------------------------ サンルーム
 def sun_room(M, I, coll, pane):
     """リビングのガラス扉の先。外は格子のガラス戸、床は石"""
@@ -764,7 +793,7 @@ def sun_room(M, I, coll, pane):
 
 
 # ------------------------------------------------------------------ 開け閉めできる扉
-OPENINGS = {"front": 0, "living": .20, "living_in": 0, "bedroom": .15, "bedroom_in": 0}
+OPENINGS = {"front": 0, "living": .20, "living_in": 0, "bedroom": .15, "bedroom_in": 0, "living_kitchen": .20, "kitchen_in": 0, "kitchen_back": 0}
 
 
 def _leaf(name, coll, hinge, m, angle):
@@ -780,7 +809,7 @@ def _leaf(name, coll, hinge, m, angle):
 
 
 def doors(I, coll, pane):
-    """玄関（両開き）・リビング・寝室の扉"""
+    """玄関（両開き）・リビング・寝室・台所と勝手口の扉"""
     D = "wood_dark"
     y = hall.FRONT - .05
     for s in (-1, 1):                                      # s=-1/1 は hall.front の壁の座標（x=-X）の左右
@@ -821,6 +850,13 @@ def doors(I, coll, pane):
     three = ((.24, 1.0), (1.12, 1.62), (1.74, None))
     a, b = hall.DOOR_R
     panel_leaf("Door_Living", (living.X0 - .03, a + .004, 0), (0, 1, 0), b - a - .008, hall.DOOR_H - .006, ("wood_liv", "wood_door"), three, -86)
+    a, b = living.KITCHEN
+    panel_leaf("Door_Kitchen", (b - .004, kitchen.Y0 - .03, 0), (-1, 0, 0), b - a - .008, hall.DOOR_H - .006, ("wood_kit", "wood_liv"), three, -88)
+    a, b = kitchen.BACK_DOOR                               # 勝手口。Z 回転 0 で閉まり、90 で台所の側へ開く
+    hinge = np.array([kitchen.X1 + .03, a + .004, 0])
+    m = Mesh(seed=532)
+    kitchen.back_leaf(Wall(m, I, np.array([kitchen.X1 + .03, 0, 0]) - hinge, YM), -b + .004, -a - .004, knob="l")
+    _leaf("Door_Kitchen_Back", coll, hinge, m, 0)
     a, b = upstairs.BED_DOOR                               # 寝室の床は廊下より1段高いので、敷居を踏み段にして、扉は寝室の側へ開く
     panel_leaf("Door_Bedroom", (b - .004, upstairs.BED[3] - .045, FB), (-1, 0, 0), b - a - .008, 2.22 - hall.R - .006, ("wood_cor_door", "wood_cab"), ((.22, 1.10), (1.26, None)), 120)
     m = Mesh(seed=531)

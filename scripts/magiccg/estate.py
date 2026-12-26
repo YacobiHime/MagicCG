@@ -10,7 +10,7 @@ import math
 import bpy
 import numpy as np
 
-from . import drive, hall, house, interior, living, mansion, parts, scene, upstairs
+from . import drive, hall, house, interior, kitchen, living, mansion, parts, scene, upstairs
 from . import materials as mt
 from .kit import Mesh, collection, srgb, unit
 from .plants import grass_blades, leaf_quads, seed_heads
@@ -48,6 +48,9 @@ VIEWS = {
     "bedroom": ((9.83, 13.15, FB + 1.40), 202.0, 1250, 380),
     "landing": ((-7.85, 11.35, F3 + 1.50), 221.0, 930, 470),
     "living": ((4.10, 6.97, 1.35), 248.5, 1000, 470),
+    "kitchen": ((11.02, 8.75, 1.50), 31.0, 880, 455),
+    "kitchen_window": ((12.55, 14.55, 1.50), 128.0, 860, 440),
+    "kitchen_door": ((18.6, 17.6, .45), 125.0, 1000, 560),
     "sunroom": ((13.0, 9.9, 1.55), 222.0, 850, 500),
     "back": ((-22.0, 41.0, 1.2), 207.0, 1350, 740),
 }
@@ -229,6 +232,15 @@ def lights(L, woods):
     # リビング・サンルーム
     for i, x in enumerate((5.51, 7.85, 10.19)):
         P(L, "Fill_Living_%d" % i, (x, living.Y0 + .42, 1.7), (x, 8, .9), (1.3, 1.8), 46, "#FFF8EE", 170)
+    # 台所。北と東の窓から入る空の光と、つり下げた灯
+    a, b, z0, z1 = kitchen.WIN_N
+    ob = P(L, "Fill_Kitchen_North", ((a + b) / 2, kitchen.Y1 - .12, (z0 + z1) / 2), ((a + b) / 2, 10.0, .7), (b - a - .1, z1 - z0 - .1), 150, "#F4F6FF", 170)
+    interior.spare(ob, "House_Walls")                      # 東の窓から外へ抜けた光が、外壁に当たらないように
+    a, b, z0, z1 = kitchen.WIN_E
+    P(L, "Fill_Kitchen_East", (kitchen.X1 - .12, (a + b) / 2, (z0 + z1) / 2), (9.0, 11.6, .6), (b - a, z1 - z0), 45, "#FFF6E8", 170)
+    P(L, "Fill_Kitchen_Ceiling", (9.8, 11.4, 2.2), (9.8, 11.4, 3.2), (3.0, 4.5), 26, "#FFF8EE", 170)
+    for i, y in enumerate(kitchen.LAMPS):
+        interior.spare(interior.bulb(L, "Lamp_Kitchen_%d" % i, (kitchen.TABLE[0], y, 1.93), 14, "#FFDDB0", .05, False), "Kitchen_Lamps")
     x, y = living.at(4.30, 2.05)
     interior.spare(interior.bulb(L, "Chandelier_Living", (x, y, 2.02), 90, "#FFDEC2", .10), "Living_Chandelier")
     ob = interior.spare(P(L, "Fill_Living_Ceiling", (x, y, 2.55), (x, y, 3.6), (2.2, 2.2), 28, "#FFEEE2", 160), "Living_Chandelier")

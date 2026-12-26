@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from . import hall, living, upstairs
+from . import hall, kitchen, living, upstairs
 from . import scene as sc
 from .interior_mats import grain_uv, worn_edges
 from .kit import Mesh, collection, srgb
@@ -231,7 +231,7 @@ def cycles(scene, samples=160):
 
 
 OFF = {"sky_col": (1, 1, 1), "sky_st": 0.0, "front_col": (1, 1, 1), "front_st": 0.0, "door_col": (1, 1, 1), "door_st": 0.0, "well_col": (1, 1, 1), "well_st": 0.0,
-       "cor_col": (1, 1, 1), "cor_st": 0.0, "bed_col": (1, 1, 1), "bed_st": 0.0, "liv_col": (1, 1, 1), "liv_st": 0.0, "lamps": 0.0, "lines": 0.0}
+       "cor_col": (1, 1, 1), "cor_st": 0.0, "bed_col": (1, 1, 1), "bed_st": 0.0, "liv_col": (1, 1, 1), "liv_st": 0.0, "kit_col": (1, 1, 1), "kit_st": 0.0, "lamps": 0.0, "lines": 0.0}
 
 
 def view(name, colls, size, loc, yaw, f, center, ambient=("#000000", 0.0), haze=("#000000", 0.0, 0.0, 0.0), samples=160, **values):
@@ -411,6 +411,21 @@ def living_room(M, C):
     return s
 
 
+def kitchen_room(M, C):
+    """台所。朝、東の窓からの日が床と調理台に差し、北の窓からやわらかい光が入る"""
+    s, L = view("Kitchen", [C["kitchen"]], (1600, 960), (11.05, 8.72, 1.50), 31, 880, (800, 455), ("#E8E0DC", .06), ("#D8D4D0", .008, 6.0, .10), kit_col="#FBFCFF", kit_st=1.15, lamps=.30)
+    a, b, z0, z1 = kitchen.WIN_N
+    sunlight(L, "Sun", (1.0, .16, .62), 9, "#FFE2B4", .9)
+    panel(L, "North_Window", ((a + b) / 2, kitchen.Y1 - .12, (z0 + z1) / 2), ((a + b) / 2, 10.0, .7), (b - a - .1, z1 - z0 - .1), 120, "#F2F6FF", 170)
+    c, d, z0, z1 = kitchen.WIN_E
+    panel(L, "East_Window", (kitchen.X1 - .12, (c + d) / 2, (z0 + z1) / 2), (9.0, 11.6, .6), (d - c, z1 - z0), 40, "#FFF4E2", 170)
+    for i, y in enumerate(kitchen.LAMPS):
+        spare(bulb(L, "Lamp_%d" % i, (kitchen.TABLE[0], y, 1.93), 14, "#FFDDB0", .05, False), "Kitchen_Lamps")
+    panel(L, "Ceiling", (9.8, 11.4, 2.2), (9.8, 11.4, 3.2), (3.0, 4.5), 22, "#FFF8EE", 170)
+    develop(s, (1.0, .25, .55), edge=(.46, .98, (.68, .62, .62)))
+    return s
+
+
 def hall_3f(M, C):
     """3階ホール。階段を上りきった先（モデルにした洋館の2階ホールにならった部屋）"""
     s, L = view("Hall_3F", [C["landing"], C["hall"], C["passage"], C["corridor"]], (1600, 960), (-7.85, 11.35, F3 + 1.50), 221, 930, (800, 470), ("#D8D4DC", .30), well_col="#F4F6FF",
@@ -422,12 +437,13 @@ def hall_3f(M, C):
     return s
 
 
-VIEWS = {"hall_night": hall_night, "entrance": entrance, "hall_day": hall_day, "hall_front": hall_front, "hall_3f": hall_3f, "corridor": corridor, "bedroom": bedroom, "living": living_room}
+VIEWS = {"hall_night": hall_night, "entrance": entrance, "hall_day": hall_day, "hall_front": hall_front, "hall_3f": hall_3f, "corridor": corridor, "bedroom": bedroom, "living": living_room,
+         "kitchen": kitchen_room}
 ROOMS = {"hall": ("Hall", hall.build), "hall_day": ("Hall_Day_Props", hall.day_props), "passage": ("Passage", hall.passage), "landing": ("Landing", upstairs.landing), "corridor": ("Corridor", upstairs.corridor),
-         "bedroom": ("Bedroom", upstairs.bedroom), "living": ("Living_Room", living.build)}
+         "bedroom": ("Bedroom", upstairs.bedroom), "living": ("Living_Room", living.build), "kitchen": ("Kitchen", kitchen.build)}
 WELL_ROOMS = ("hall", "passage", "corridor", "landing")            # 吹き抜けから見える部屋
 NEEDS = {"hall_night": WELL_ROOMS, "entrance": ("hall",), "hall_day": (*WELL_ROOMS, "hall_day"), "hall_front": WELL_ROOMS, "hall_3f": WELL_ROOMS,
-         "corridor": ("corridor", "passage"), "bedroom": ("bedroom",), "living": ("living",)}
+         "corridor": ("corridor", "passage"), "bedroom": ("bedroom",), "living": ("living",), "kitchen": ("kitchen",)}
 
 
 def build_rooms(M, views=None):

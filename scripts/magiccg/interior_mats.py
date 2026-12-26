@@ -3,7 +3,7 @@
 
 木目は、UV「Grain」（面のいちばん長い辺の向きが u。grain_uv() で全部の面に付ける）に沿って流す。
 窓の光と照明の明るさは、シーンのカスタムプロパティで変えられる：
-  <窓の名前>_col / <窓の名前>_st … 窓の外の色と明るさ（sky=天窓、front=ホール正面、door=玄関扉、cor=廊下、bed=寝室、liv=リビング）
+  <窓の名前>_col / <窓の名前>_st … 窓の外の色と明るさ（sky=天窓、front=ホール正面、door=玄関扉、cor=廊下、bed=寝室、liv=リビング、kit=台所）
   lamps … 照明器具のガラスの光り方（0 で消灯）
   lines … 木の縁の線の光り方（夜の絵で輪郭を見せる。0 で光らない）
 """
@@ -455,7 +455,47 @@ def build():
     M["fringe"] = flat("Gold_Fringe", "#B9933F", .15, 40.0, .55, .4, .2, dark="#6B4F1E")
     M["sheet"] = flat("Bed_Sheet", "#DAD8DC", rough=.9, spec=.1)
     M["cushion_g"] = velvet("Cushion_Green", "#5C6B3A", "#8E9C5A", "#2C3520")
+    # 台所
+    M["wood_kit"] = wood("Wood_Kitchen", "#5C3B27", rough=.36, light=1.5, coat=.06, edge=2.2)
+    M["wood_top"] = wood("Wood_Worktop", "#A07A54", dark=.62, light=1.28, rough=.44, edge=1.25)
+    M["plaster_kit"] = plaster("Plaster_Kitchen", "#E6DECD")
+    M["tile_ivory"] = flat("Tile_Ivory", "#B8AD9B", .07, 3.0, .24, .5)
+    M["tile_brick"] = flat("Tile_Brick_Red", "#5F4037", .14, 3.0, .28, .5)
+    M["tile_wall"] = flat("Tile_Wall_White", "#E8E4DA", .03, 2.0, .11, .5)
+    M["tile_green"] = flat("Tile_Wall_Green", "#2E5244", .20, 5.0, .11, .5)
+    M["grout"] = flat("Tile_Grout", "#A9A195", rough=.9, spec=.15)
+    M["slab"] = flat("Stone_Slab", "#77736F", .12, 5.0, .6, .3)
+    M["porcelain"] = flat("Porcelain", "#EFEDE7", .02, 4.0, .10, .5)
+    M["stoneware"] = flat("Stoneware", "#B5A488", .10, 12.0, .32, .5, dark="#7D6A50")
+    M["enamel_white"] = flat("Enamel_White", "#E9E7E0", .02, 4.0, .14, .5)
+    M["enamel_cream"] = flat("Enamel_Cream", "#DCD2B6", .02, 3.0, .16, .5)
+    M["enamel_green"] = flat("Enamel_Green", "#35584A", .06, 5.0, .16, .5)
+    M["cast_iron"] = flat("Cast_Iron", "#2B2A2D", .18, 22.0, .36, .5, .35)
+    M["copper"] = flat("Copper", "#C0714A", .12, 9.0, .22, .5, .95, dark="#7A4630")
+    M["tin"] = flat("Tin", "#A6A7A8", .10, 10.0, .32, .5, .85, dark="#77777A")
+    M["basket"] = flat("Wicker", "#8E6A40", .22, 40.0, .7, .3)
+    M["cork"] = flat("Cork", "#A98458", .16, 60.0, .85, .2)
+    M["ember"] = opal("Stove_Ember", "#7A2A10", 5.0, "#FF6A24", .8)
+    M["tea"] = flat("Tea", "#6A2E14", .05, 9.0, .06, .5)
+    M["soup"] = flat("Soup", "#A8622E", .18, 24.0, .16, .5)
+    M["bread"] = flat("Bread_Crust", "#9A5E2E", .26, 16.0, .7, .2, dark="#5E3216")
+    M["dough"] = flat("Dough", "#E4D6B8", .05, 9.0, .75, .2)
+    M["flour"] = flat("Flour", "#EFEBE2", .04, 30.0, .95, .1)
+    M["pasta"] = flat("Pasta", "#D2AE66", .20, 60.0, .7, .3)
+    M["bean"] = flat("Beans", "#6E3A2A", .45, 90.0, .5, .4)
+    M["spice"] = flat("Spice", "#9C5A28", .20, 80.0, .9, .1)
+    M["apple"] = flat("Apple", "#A32A22", .30, 9.0, .22, .5, dark="#B58A34")
+    M["lemon"] = flat("Lemon", "#D8B636", .08, 30.0, .38, .4)
+    M["carrot"] = flat("Carrot", "#C8642A", .14, 30.0, .5, .3)
+    M["onion"] = flat("Onion", "#B67A3E", .18, 14.0, .36, .4)
+    M["potato"] = flat("Potato", "#9C7A4E", .18, 18.0, .8, .2)
+    M["garlic"] = flat("Garlic", "#E3DCCD", .10, 14.0, .6, .3)
+    M["herb"] = flat("Herb", "#5E6E44", .30, 20.0, .8, .2)
+    M["herb_dry"] = flat("Herb_Dry", "#8A7A56", .30, 20.0, .85, .15)
+    M["linen_plain"] = flat("Linen_Plain", "#DCD5C6", .06, 40.0, .92, .1)
+    M["linen"] = cloth("Linen_Gingham", pt.gingham("Pat_Gingham", "#4E7363"), 5.0, .9, .1, weave=.15, trans=.35, var=.03)
     # ガラスと光
+    M["glass_jar"] = pane("Glass_Jar", (.88, .93, .92))
     M["glass_pane"] = pane("Glass_Pane")
     M["glass_clock"] = pane("Glass_Clock", (.55, .50, .48))
     M["glass_dark"] = pane("Glass_Transom", (.30, .30, .34), haze=.25)
@@ -473,6 +513,7 @@ def build():
     M["win_cor"] = window("Window_Corridor", "cor", look_woods)
     M["win_bed"] = window("Window_Bedroom", "bed", look_garden)
     M["win_liv"] = window("Window_Living", "liv", look_branches, .5)
+    M["win_kit"] = window("Window_Kitchen", "kit", lambda t: look_woods(t, 0.0))
     M["win_door_liv"] = window("Window_Living_Door", "liv", look_frosted, .5)
     M["beam"] = beam_card("Light_Beam")
     # 絵・絨毯・布

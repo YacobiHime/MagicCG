@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""外観と内観を合体させた洋館を組み立てる。ふもとの門から坂道を上って前庭に着き、玄関から入って、階段・2階・寝室・リビング・サンルームまで続いた1つの建物になる。
+"""外観と内観を合体させた洋館を組み立てる。ふもとの門から坂道を上って前庭に着き、玄関から入って、階段・2階・寝室・リビング・台所・サンルームまで続いた1つの建物になる。
 
 使い方（Blender）
   Scripting タブでこのファイルを開いて ▶ を押す。Scene「House」が1つできる。
@@ -38,9 +38,9 @@ if _p not in sys.path:
 
 import magiccg                                                       # noqa: E402
 from magiccg import (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats,    # noqa: E402
-                     hall, upstairs, living, interior, house, drive, estate)
+                     hall, upstairs, living, kitchen, interior, house, drive, estate)
 
-for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, interior, house, drive, estate):
+for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, kitchen, interior, house, drive, estate):
     importlib.reload(_m)
 
 

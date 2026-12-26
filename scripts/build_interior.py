@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
-"""洋館の内観を組み立てる：玄関ホールと階段・2階の廊下・寝室・リビング・3階ホール。
+"""洋館の内観を組み立てる：玄関ホールと階段・2階の廊下・寝室・リビング・台所・3階ホール。
 
 使い方（Blender）
-  Scripting タブでこのファイルを開いて ▶ を押す。Scene が8つできる：
+  Scripting タブでこのファイルを開いて ▶ を押す。Scene が9つできる：
     Hall_Night  … 夜の玄関ホール（参考画像1）      Entrance  … 薄暗い玄関（参考画像2）
     Hall_Day    … 昼の玄関ホール（参考画像3）      Hall_Front … 階段の下から玄関の側（参考画像4）
     Hall_3F     … 階段を上りきった先の3階ホール    Corridor  … 2階の廊下（参考画像5）
     Bedroom     … 寝室（参考画像6）                Living    … リビング（参考画像7）
+    Kitchen     … 朝の台所
 使い方（コマンドライン）
   blender -b -P scripts/build_interior.py -- --save render_out/interior.blend --render render_out/interior
   オプション: --only hall_night,living（作る構図）  --percent 50  --samples 64
@@ -39,9 +40,9 @@ if _p not in sys.path:
     sys.path.insert(0, _p)
 
 import magiccg                                                       # noqa: E402
-from magiccg import kit, materials, scene, parts, furniture, patterns, interior_mats, hall, upstairs, living, interior  # noqa: E402
+from magiccg import kit, materials, scene, parts, furniture, patterns, interior_mats, hall, upstairs, living, kitchen, interior  # noqa: E402
 
-for _m in (kit, materials, scene, parts, furniture, patterns, interior_mats, hall, upstairs, living, interior):
+for _m in (kit, materials, scene, parts, furniture, patterns, interior_mats, hall, upstairs, living, kitchen, interior):
     importlib.reload(_m)
 
 

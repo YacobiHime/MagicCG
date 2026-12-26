@@ -262,6 +262,13 @@ def lattice(name, px=384):
     return image(name, a)
 
 
+def gingham(name, color, px=256, n=8):
+    """白地に、色の帯が縦横に重なる格子の布"""
+    k = ((np.arange(px) * n * 2 // px) % 2).astype(np.float32)
+    a = (k[None] + k[:, None]) / 2 * .86
+    return image(name, lerp(hexc("#F1ECE0"), hexc(color), a))
+
+
 def brocade(name, dark, light, px=384, seed=3):
     """小さな葉と花を織り出した布（上下左右につながる）"""
     rng = np.random.default_rng(seed)

@@ -16,6 +16,7 @@ from .parts import Wall, corbel, curtain, fringe, sweep
 EX, EY = 4.10, 6.97
 X0, X1, Y0, Y1 = HX + .20, 11.77, 1.50, 8.00
 H = 3.60                                 # 天井（回り縁の上）
+KITCHEN = (10.35, 11.25)                 # 台所への扉（x）。北の壁の奥
 W, WD = "wood_liv", "wood_liv_dark"
 at = lambda a, s: (EX + a, EY - s)
 
@@ -100,18 +101,21 @@ def shell(M, coll):
         s.wainscot(-b, -a, wz0, 2, W, d=.02, base=.15, cap=.05)
     for a, b in ((6.95, 7.62), (4.55, 5.29), (2.21, 2.95), (-.13, .61)):
         fluted(s, -b, -a, top, .20, 6)
-    # 北の壁（暖炉）。壁の座標 x=a
+    # 北の壁（暖炉と、奥に台所への扉）。壁の座標 x=a
     n = Wall(m, M, (EX, Y1, 0), (1, 0, 0))
     a0, a1 = X0 - EX, X1 - EX
-    n.fill(a0, a1, 0, H, W, (), -.02)
+    ka, kb = KITCHEN[0] - EX, KITCHEN[1] - EX
+    n.fill(a0, a1, 0, H, W, [(ka, kb, 0, DOOR_H)], -.02)
     fluted(n, .62, 1.16, top)
     fluted(n, 3.44, 3.98, top)
     papered(n, a0, .62)
-    papered(n, 3.98, a1)
+    papered(n, 3.98, a1, [(ka - .12, kb + .12, .70, DOOR_H + .14)])
     band(n, a0, .62)
     band(n, 3.98, a1)
     n.wainscot(a0, .62, .73, 2, W, **wain)
-    n.wainscot(3.98, a1, .73, 5, W, **wain)
+    n.wainscot(3.98, ka - .13, .73, 3, W, **wain)
+    n.wainscot(kb + .13, a1, .73, 1, W, **wain)
+    n.door(ka, kb, 0, DOOR_H, W, w=.12, recess=.06, knob="l", key="living_kitchen")
     # 西の壁（玄関ホールへの扉）。壁の座標 x=y
     w = Wall(m, M, (X0, 0, 0), (0, 1, 0))
     da, db = DOOR_R
@@ -281,7 +285,7 @@ def furniture(M, coll):
     e = Wall(m, M, (X1, EY, 0), (0, -1, 0))
     fu.octagon(e, 4.52, 1.42, .50)
     n = Wall(m, M, (EX, Y1, 0), (1, 0, 0))
-    n.picture(4.9, 6.0, 1.10, 1.95, "gilt", "canvas_lake", .08, .05)
+    n.picture(4.55, 5.65, 1.10, 1.95, "gilt", "canvas_lake", .08, .05)
     m.to_object("Living_Pictures", coll)
 
 
