@@ -148,12 +148,15 @@ def linen(M, coll):
     h = pl.F2 + 2.22 - pl.FB
     r.door(r.N, *pl.D_JIB, G, h, .075, .09)
     r.floor_hole = pl.WELL1
-    r.door(r.S, *pl.D_SEWING, G)
+    up = pl.SEWING[2] - r.z
+    r.door(r.S, *pl.D_SEWING, G, z=up)
     r.finish("plaster_warm", None, None, G, floor=boards(M, W, r, "y", .13), hole=pl.WELL2, trim=G)
     m = r.m
     well(m, M, pl.WELL2, r.z + r.H, pl.FS, M["plaster_warm"], W)
     ya, n, t = pl.STAIR2
     pr.stair(m, M, (r.x0 + .02, ya, r.z), (0, -1, 0), (1, 0, 0), n, (pl.FS - pl.FB) / n, t, .95, W, .95, string=G, top=.62)
+    a, b = pl.D_SEWING
+    m.box((a - .08, r.y0, r.z), (b + .08, r.y0 + .29, r.z + up / 2), M[W], None, .010)        # 裁縫室へ上がる段
     x = pl.WELL1[1] + .02
     guard(m, M, (x, pl.WELL1[2] + .04), (x, pl.WELL1[3] + .02), r.z)
     r.save("Stairs")
@@ -232,7 +235,7 @@ def sewing(M, coll):
     e.picture(*r.E.span(5.55, 6.05), 1.40, 1.90, "wood_oak", "canvas_birch", .03)
     r.save("Things")
     r.rug(4.85, 6.35, 3.75, 4.65, "rug_hall", True)
-    r.lamps([("shade", 5.55, 5.25, .80)], 34)
+    r.lamps([("shade", 5.55, 5.25, .56)], 30)
     r.fill(9, (2.2, 2.0))
 
 
