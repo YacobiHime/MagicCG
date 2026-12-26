@@ -291,3 +291,90 @@ def brocade(name, dark, light, px=384, seed=3):
     rib = .94 + .06 * np.sin(X * px * math.pi / 2)
     a *= rib[..., None] * (1 + .10 * (rng.random((px, px, 1)) - .5))
     return image(name, a)
+
+
+def stripes(name, ground, band, line, px=384, n=4):
+    """縦縞の壁紙：幅の広い帯と、両脇の細い線。帯の中に小さな花の列"""
+    rng = np.random.default_rng(n)
+    u = (np.arange(px) + .5) / px
+    X, Y = np.meshgrid(u, u)
+    x = wrap(X * n % 1 - .5)
+    a = np.tile(hexc(ground), (px, px, 1))
+    a = lerp(a, hexc(band), step(np.abs(x), .24, .22) * .9)
+    a = lerp(a, hexc(line), step(np.abs(np.abs(x) - .285), .018, .008))
+    y = wrap(Y * n * 1.0 % 1 - .5)
+    t, r = np.arctan2(y, x), np.hypot(x, y)
+    a = lerp(a, hexc(line), step(r / (.13 * (.55 + .45 * np.abs(np.cos(2.5 * t)))), 1.05, .9) * .75)
+    a = lerp(a, hexc(ground), step(r, .035, .025))
+    a *= 1 + .03 * (rng.random((px, px, 1)) - .5)
+    return image(name, a)
+
+
+def earth(name, W=768, H=384, seed=4):
+    """古い地球儀・壁の地図：海と陸、緯線と経線"""
+    rng = np.random.default_rng(seed)
+    h = fbm(H, W, rng, 4, 6, .55)
+    h = (h - h.mean()) / h.std()
+    y = np.abs(np.linspace(-1, 1, H))[:, None]
+    h = h + .35 * (1 - y) - .15 + 1.4 * np.clip(y - .86, 0, 1) * 7
+    a = lerp(hexc("#A9B7A6"), hexc("#8FA7A2"), step(h, .0, -.9))
+    land = lerp(hexc("#CDB27A"), hexc("#B08A52"), step(h, .6, 1.6))
+    a = lerp(a, land, step(h, .22, .30))
+    a = lerp(a, hexc("#5E4A32"), step(np.abs(h - .25), .06, .02) * .7)
+    X, Y = np.meshgrid(np.arange(W) / W * 24, np.arange(H) / H * 12)
+    g = np.minimum(np.abs(wrap(X)), np.abs(wrap(Y)))
+    a = lerp(a, hexc("#6E5C40"), step(g, .035, .012) * .45)
+    a *= .94 + .10 * fbm(H, W, rng, 6, 3)[..., None]
+    return image(name, a)
+
+
+def stars(name, px=768, seed=9):
+    """星図：濃い藍の円に、星と星座の線、目盛りの輪"""
+    rng = np.random.default_rng(seed)
+    u = (np.arange(px) + .5) / px * 2 - 1
+    X, Y = np.meshgrid(u, u)
+    r, t = np.hypot(X, Y), np.arctan2(Y, X)
+    a = np.tile(hexc("#CDBB90"), (px, px, 1))
+    a = lerp(a, hexc("#1E2A48"), step(r, .90, .895))
+    gold, pale = hexc("#C9AE6A"), hexc("#F2E8C8")
+    for q in (.30, .60, .885):
+        a = lerp(a, gold, step(np.abs(r - q), .004, .0015) * .8)
+    for k in range(12):
+        d = np.abs(np.sin(t - k * math.pi / 12)) * r
+        a = lerp(a, gold, step(d, .0028, .001) * (r < .885) * .45)
+    a = lerp(a, hexc("#6A4E2C"), step(np.abs((t * 36 / math.pi) % 1 - .5), .44, .48) * ((r > .905) & (r < .94)))
+    a = lerp(a, hexc("#6A4E2C"), step(np.abs(r - .95), .004, .0015))
+    for _ in range(16):                                           # 星座
+        c = rng.uniform(-.62, .62, 2)
+        P = [c + rng.normal(0, .10, 2)]
+        for _ in range(rng.integers(3, 6)):
+            P.append(P[-1] + rng.normal(0, .085, 2))
+        for p, q in zip(P, P[1:]):
+            d = q - p
+            k = np.clip(((X - p[0]) * d[0] + (Y - p[1]) * d[1]) / (d @ d + 1e-9), 0, 1)
+            a = lerp(a, pale, step(np.hypot(X - p[0] - k * d[0], Y - p[1] - k * d[1]), .0032, .0012) * (r < .88) * .5)
+        for p in P:
+            a = lerp(a, pale, step(np.hypot(X - p[0], Y - p[1]), rng.uniform(.009, .016), .004) * (r < .88))
+    for _ in range(260):
+        p = rng.uniform(-.88, .88, 2)
+        if math.hypot(*p) < .87:
+            i, j = int((p[1] + 1) / 2 * px), int((p[0] + 1) / 2 * px)
+            a[i:i + 2, j:j + 2] = pale * rng.uniform(.5, 1)
+    return image(name, a)
+
+
+def ruled(name, W=512, H=384, seed=2):
+    """譜面や書きつけ：横の線と、並んだ印"""
+    rng = np.random.default_rng(seed)
+    a = np.tile(hexc("#E9E0C8"), (H, W, 1))
+    ink = hexc("#3A3028")
+    for k in range(7):
+        y0 = int(H * (.08 + .13 * k))
+        for j in range(5):
+            a[y0 + j * 5, int(W * .06):int(W * .94)] = lerp(a[y0 + j * 5, int(W * .06):int(W * .94)], ink, np.float32(.55))
+        for _ in range(26):
+            x, y = int(rng.uniform(.08, .92) * W), y0 + int(rng.integers(0, 9) * 2.5)
+            a[max(y - 2, 0):y + 2, x:x + 5] = ink
+            a[max(y - 15, 0):y, x + 4:x + 5] = ink
+    a *= .95 + .08 * fbm(H, W, rng, 4, 3)[..., None]
+    return image(name, a)
