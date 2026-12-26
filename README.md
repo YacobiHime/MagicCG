@@ -10,11 +10,15 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 
 門・坂道・洋館の外観・内観を1つにつないだ、歩いて回れるシーン（`House`）もあります。
 
-さらに、洋館のまわりの町（三咲町と社木）を地図をもとに作り、洋館とつなげました（`scripts/build_town.py`）。
-
 | 合体版の門 | 合体版の洋館 | 合体版の中（玄関ホール） |
 |---|---|---|
 | ![合体版の門](renders/house/gate.png) | ![合体版の正面](renders/house/front.png) | ![合体版の玄関ホール](renders/house/hall.png) |
+
+さらに、洋館のまわりの町（三咲町と社木）を地図をもとに作り、洋館とつなげました（`scripts/build_town.py`）。ほかの場所の画像は[町の章](#使い方洋館のまわりの町)にあります。
+
+| 白犬塚の坂から見た町 | 坂道の住宅地 | 社木の目抜き通り |
+|---|---|---|
+| ![白犬塚の坂から見た町](renders/town/vista.jpg) | ![坂道の住宅地](renders/town/slope.jpg) | ![社木の目抜き通り](renders/town/main.jpg) |
 
 ## 中身
 
@@ -27,6 +31,7 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 | `scripts/magiccg/` | 外観・内観・合体版・町の部品（下の表） |
 | `renders/v2/` | v2 のレンダリング画像 |
 | `renders/house/` | 合体版のレンダリング画像 |
+| `renders/town/` | 町のレンダリング画像 |
 | `scripts/poster_scene_day.py` | 旧版。ポスター構図のシーンを1ファイルで生成するスクリプト |
 | `renders/*.png` | 旧版の確認用画像 |
 | `docs/spec_poster_3d.md` | 最初の仕様書（ポスター画像の3D再現仕様） |
@@ -205,6 +210,14 @@ blender -b -P scripts/build_town.py -- --save render_out/town.blend --render ren
 | `House` | 洋館。部屋の中を見るときはこちら（`build_house.py` と同じ） |
 
 `Town_` の付くシーンは、`Town_Map` を除いて、参考画像と同じカメラ・光・天気です。町の部品はどのシーンも同じものを使っています。
+
+| 高校の正門（`school`） | 三咲中央公園の入口（`park_gate`） | 三咲中央公園の道（`park_path`） |
+|---|---|---|
+| ![高校の正門](renders/town/school.jpg) | ![三咲中央公園の入口](renders/town/park_gate.jpg) | ![三咲中央公園の道](renders/town/park_path.jpg) |
+
+| 雨の白犬塚の坂（`rain`） | 社木の繁華街（`downtown`） | 真上から見た町（`map`） |
+|---|---|---|
+| ![雨の白犬塚の坂](renders/town/rain.jpg) | ![社木の繁華街](renders/town/downtown.jpg) | ![真上から見た町](renders/town/map.jpg) |
 
 | `Town` のカメラ（`--views` の名前） | 場所 |
 |---|---|
