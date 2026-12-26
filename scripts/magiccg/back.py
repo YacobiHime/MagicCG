@@ -155,7 +155,6 @@ def linen(M, coll):
     pr.stair(m, M, (r.x0 + .02, ya, r.z), (0, -1, 0), (1, 0, 0), n, (pl.FS - pl.FB) / n, t, .95, W, .95, string=G, top=.62)
     x = pl.WELL1[1] + .02
     guard(m, M, (x, pl.WELL1[2] + .04), (x, pl.WELL1[3] + .02), r.z)
-    guard(m, M, (x - .05, pl.WELL1[3] + .02), (r.x0 + .03, pl.WELL1[3] + .02), r.z, False)
     r.save("Stairs")
     m = r.m
     e, s = r.E.w, r.S.w
@@ -289,6 +288,8 @@ def drying(M, coll):
     for x in (r.x0, r.x1):
         for y in np.arange(r.y0 + .6, r.y1, 1.25):
             sx = 1 if x == r.x0 else -1
+            if sx > 0 and pl.D_DRYING[0] - .15 < y < pl.D_DRYING[1] + .15:      # 戸口の前には立てない
+                continue
             m.box((x, y - .06, r.z), (x + sx * .06, y + .06, r.z + r.H - .20), M[G], m.jitter(.1), .008)
     r.save("Beams")
     m = r.m

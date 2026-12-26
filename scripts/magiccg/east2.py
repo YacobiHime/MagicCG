@@ -22,7 +22,7 @@ def link(M, coll):
     for q in pl.WIN_LINK_E:
         r.window(r.E, *q, W, 2, (.36, .70))
     r.window(r.N, *pl.WIN_LINK_N[0], W, 2, (.36, .70))
-    leaf("Door_Link", "x", r.x0 - .02, *pl.D_LINK, r.z, 2.22, 1, "a", (W, "wood_cor_door"), ROWS, 88)
+    leaf("Door_Link", "x", r.x0 - .02, *pl.D_LINK, r.z, 2.22, 1, "b", (W, "wood_cor_door"), ROWS, 88)
     r.finish("plaster_cor", dict(h=.95, mat=W, pitch=.55, field=None), COVE, W, floor=boards(M, "wood_oak", r, "y", .12), trim=W)
     m = r.m
     a, b = pl.D_MASTER

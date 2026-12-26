@@ -365,7 +365,7 @@ def shell(M, I, coll, pane):
     a.wood(2.62, 8.24, 3.98, 9.88, .13)
     creeper(v, M, (x0, y0, 3.9), X, 5.0, 6.4, [(2.4, 0, 5), (3.0, 1.9, 4.5), (3.6, .1, 5.5), (4.9, 0, 4.5)], 7,
             mask=clear([(a_ - x0, b_ - x0, c_ - 3.9, d_ - 3.9) for a_, b_, c_, d_ in (*pl.WIN_LAND2, south)]))
-    balcony(w, M, *pl.BALCONY_S, F3 - .02, [(0, 0), (0, 1), (1, 1), (1, 0)], y0)
+    balcony(w, M, *pl.BALCONY_S, F3 - .02, [(0, 1), (0, 0), (1, 0), (1, 1)], y0)
 
     # ================ 主屋の左側（図書室・撞球室・書斎） ================
     ez = front(WEST_Y)
@@ -986,7 +986,7 @@ def doors(I, coll, pane):
     L("Door_Balcony_West", "x", upstairs.LX0 - .04, *pl.D_BALCONY, F3, 2.15, 1, "a", (H2, H2), ROWS, 82)
     L("Door_Balcony_South", "y", upstairs.LY0 - .04, *pl.D_SOUTH, F3, 2.08, 1, "a", (H2, H2), ROWS, 78)
     L("Door_Porch", "y", BED_Y + .06, *pl.D_PORCH[:2], pl.D_PORCH[2], pl.D_PORCH[3] - pl.D_PORCH[2], -1, "a", ("wood_cab", "wood_cab"), None, 84, "glass")
-    L("Door_Linen", "y", pl.LINEN[1][1], *pl.D_JIB, FB, F2 + 2.22 - FB, -1, "b", ("wood_white", "wood_cor"), None, 76, "jib")
+    L("Door_Linen", "y", pl.LINEN[1][1], *pl.D_JIB, FB, F2 + 2.22 - FB, -1, "b", ("wood_white", "wood_cor"), None, 90, "jib")
     for q in rooms.LEAVES:
         x_ = q["axis"] == "x"
         n = np.array([1.0, 0, 0] if x_ else [0, 1.0, 0]) * q["into"]            # 扉が開いていく向き

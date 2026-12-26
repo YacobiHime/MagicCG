@@ -274,7 +274,7 @@ def attic(M, coll):
     pr.draped(m, M, .62, .60, .46, 5, back=.45)
     P(-2.5, 7.9 + .55, 180)
     pr.draped(m, M, .70, .9, .74, 8)
-    P(-13.3, 10.9, 0)
+    P(-13.45, 9.95, 0)
     pr.draped(m, M, 1.0, .45, 1.25, 11)
     m.world()
     for k, (y, h_) in enumerate(((8.15, .10), (8.36, .10), (8.255, .275))):
@@ -296,7 +296,7 @@ def attic(M, coll):
     r.save("Things")
     m = r.m
     r.W.w.m = r.N.w.m = m
-    pr.canvases(r.W.w, 12.0, 3, 4, ("canvas_lake", "canvas_moor", "canvas_hall"))
+    pr.canvases(r.W.w, 11.0, 3, 4, ("canvas_lake", "canvas_moor", "canvas_hall"))
     pr.canvases(r.N.w, -4.2, 5, 6, ("canvas_coast", "canvas_map", "canvas_birch", "canvas_lake"))
     r.save("Canvases")
     r.H = 2.24
