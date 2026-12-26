@@ -339,7 +339,7 @@ def shell(M, coll):
     t = Wall(m, M, (0, YS, 0), (-1, 0, 0))
     t.fill(-X1, -XS, 0, H, P)
     dado(t, -X1, -XS)
-    m.box((XS - .014, YS - .045, 0), (XS + .045, YS + .014, H - .02), M[K], None, .010)
+    m.box((XS - .024, YS - .045, 0), (XS + .045, YS + .024, H - .02), M[K], None, .010)
     e = Wall(m, M, (X1, 0, 0), (0, -1, 0))                         # 東（窓と勝手口）。x=-y
     wa, wb = -WIN_E[1], -WIN_E[0]
     ka, kb = -BACK_DOOR[1], -BACK_DOOR[0]
@@ -846,14 +846,14 @@ def fittings(M, coll):
     # 丸い掛け時計
     s.on()
     with local(m, (-9.66, 0, 2.18), 0, 90):
-        m.lathe([(.165, 0), (.170, .02), (.160, .042), (.142, .046), (.136, .034)], M["wood_black"], seg=48)
+        turned(m, [(.165, 0), (.170, .02), (.160, .042), (.142, .046), (.136, .030)], M["wood_black"], seg=48)
         m.lathe([(.138, .030), (.001, .031)], M["dial"], seg=48)
         for k in range(12):
             a = k * math.pi / 6
             m.beam((math.sin(a) * .104, math.cos(a) * .104, .0325), (math.sin(a) * .124, math.cos(a) * .124, .0325), .009 if k % 3 == 0 else .004, .001, M["frame_black"])
         for a, L, wd in ((math.radians(305), .070, .009), (math.radians(60), .105, .006)):
             m.beam((-math.sin(a) * .018, -math.cos(a) * .018, .036), (math.sin(a) * L, math.cos(a) * L, .036), wd, .0015, M["frame_black"])
-        m.lathe([(.148, .040), (.150, .048), (.142, .052), (.137, .046)], M["brass"], seg=48)
+        turned(m, [(.148, .040), (.150, .048), (.142, .052), (.137, .030)], M["brass"], seg=48)
     m.world()
     # 帽子掛けとエプロン（勝手口の手前の壁）
     t = Wall(m, M, (0, YS, 0), (-1, 0, 0))
