@@ -25,7 +25,7 @@ import math
 import numpy as np
 
 from . import furniture as fu
-from . import hall, kitchen, living, rooms, upstairs
+from . import hall, kitchen, living, props, rooms, upstairs
 from . import plan as pl
 from .interior_mats import grain_uv, worn_edges
 from .kit import Mesh, unit
@@ -52,6 +52,7 @@ LEFT = (upstairs.CX0 - T, WEST, 3.60)                     # 左の棟（-19.35, 
 MAIN_Y = 3.20                                             # 主屋の右半分の、2階の壁
 PORCH2 = (7.55, 13.00)                                    # 寝室の前のポーチ（x）。奥行きは MAIN_Y + T から BED_Y
 LINK = (15.40, 11.85, 3.20)                               # 渡り廊下の右の面（x）、手前の端（y）、底（z）
+PORCH_LAMP = (14.45, 13.0, 2.40)                          # 渡り廊下の下につるしたランプ（勝手口の明かり）
 BLOCK = [(EAST + .05, 4.35), (16.90, 4.35), (19.15, 6.60), (19.15, 11.85), (EAST + .05, 11.85)]    # 主寝室の外壁の角
 BT = 7.30                                                 # その壁の上端
 TT = 16.35                                                # 塔の壁の上端
@@ -521,6 +522,13 @@ def shell(M, I, coll, pane):
         o_ = 1 if y < 13 else -1
         w.beam((lx - .11, y + o_ * .08, lz - .95), (lx - .11, y + o_ * .80, lz - .16), .09, .11, M["timber"])
         w.beam((lx - .18, y, lz - .95), (lx - .90, y, lz - .16), .09, .11, M["timber"])
+    lm = Mesh(seed=505)                                    # 勝手口の軒下のランプ
+    x, y, z = PORCH_LAMP
+    with kitchen.local(lm, (x, y, z), 0, 0, 1.5):
+        props.lantern(lm, I, 0, 0, 0)
+    lm.tube([(x, y, z + .48), (x, y, lz - .20)], .006, I["brass_old"], sides=6)
+    lm.world()
+    lm.to_object("House_Porch_Lamp", coll)
     lf = F((lx, 0, 0), Y)
     for y in (ly + .10, 13.78, NORTH - .10):
         lf.wood(y, lz, y, lean(y) - .1, .18)

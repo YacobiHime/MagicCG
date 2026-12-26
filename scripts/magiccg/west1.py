@@ -276,7 +276,7 @@ def passage(M, coll):
         r.door(r.S, *d, W, h)
     r.door(r.E, *pl.D_SLIP, W, 2.0, .05, .045)
     for q in pl.WIN_NORTH1[:5]:
-        r.window(r.N, *q, W, 2, (.36, .70))
+        r.window(r.N, *q, W, 2, (.36, .70), light=.25)
     r.finish("plaster_warm", dict(h=1.05, mat=W, pitch=.52), COVE, W, floor=boards(M, "wood_oak", r, "x", .13), trim=W)
     m = r.m
     n, s = r.N.w, r.S.w
@@ -303,7 +303,7 @@ def passage(M, coll):
         m.tube([(a * 1.6, b * 1.6, .86), (a * 1.7, b * 1.7, .93), (a * 1.7 + .03, b * 1.7, .97), (a * 1.7 + .07, b * 1.7, .95)], .009, M["wood_oak"], sides=7)
     r.put(m, "Furniture")
     r.rug(-18.2, -4.0, 14.18, 15.02, "runner", True)
-    r.lamps([("bowl", x, 14.6, .62) for x in (-16.15, -11.2, -5.65)], 15)
+    r.lamps([("bowl", x, 14.6, .62) for x in (-16.15, -11.2, -5.65)], 9)
     r.fill(14, (12, .9))
     slip(M, coll)
 
@@ -348,7 +348,6 @@ def slip(M, coll):
     r.window(r.N, *pl.WIN_NORTH1[5], W, 2, (.5,), case=.08, sill=.05)
     leaf("Door_Slip", "x", r.x0, *pl.D_SLIP, 0, 2.0, 1, "a", (W, W), SIX4, 88)
     r.finish("plaster_warm", dict(h=1.05, mat=W, pitch=.50), COVE, W, floor=boards(M, "wood_oak", r, "x", .115), trim=W)
-    m = r.m
     for x in (-2.35, 1.15):
         bracket_iron(r.N.w, x, 2.02)
     r.S.w.picture(.35, 1.0, 1.35, 1.95, "wood_black", "canvas_map", .03)

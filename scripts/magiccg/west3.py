@@ -85,11 +85,11 @@ def atelier(M, coll):
     yd, zd = pl.DAIS
     r.door(r.E, *pl.D_ATELIER, W, 2.05, .30)
     for q in pl.WIN_WING3:
-        r.window(r.S, *q, W, 2, (.34, .68))
+        r.window(r.S, *q, W, 2, (.34, .68), light=.5)
     for q in pl.WIN_WEST3:
-        r.window(r.W, *q, W, 2, (.34, .68))
+        r.window(r.W, *q, W, 2, (.34, .68), light=.35)
     for q in pl.WIN_NORTH3:
-        r.window(r.N, *q, W, 2, (.5,))
+        r.window(r.N, *q, W, 2, (.5,), light=.5)
     h = zd - r.z
     for sd in (r.W, r.E):                                                        # 小上がりの下には壁を作らない
         sd.doors.append((*sd.span(yd, r.y1), -.1, h - .02))
@@ -300,7 +300,7 @@ def attic(M, coll):
     pr.canvases(r.N.w, -4.2, 5, 6, ("canvas_coast", "canvas_map", "canvas_birch", "canvas_lake"))
     r.save("Canvases")
     r.H = 2.24
-    r.lamps([("shade", -11.4, 10.7, .30), ("shade", -7.9, 10.7, .30), ("shade", cc, 6.6, .25)], 30)
+    r.lamps([("shade", -11.4, 10.7, .30), ("shade", -7.9, 10.7, .30), ("shade", cc, 6.6, .25)], 46)
     r.glow((-2.9, 10.6, z + 2.0), 8)
 
 

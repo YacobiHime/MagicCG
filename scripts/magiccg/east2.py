@@ -20,8 +20,8 @@ def link(M, coll):
     r.door(r.W, *pl.D_LINK, W, 2.22, .175, .13)
     r.door(r.S, *pl.D_MASTER, W, pl.FB - pl.F2 + 2.05, .20, .11)
     for q in pl.WIN_LINK_E:
-        r.window(r.E, *q, W, 2, (.36, .70))
-    r.window(r.N, *pl.WIN_LINK_N[0], W, 2, (.36, .70))
+        r.window(r.E, *q, W, 2, (.36, .70), light=.22)
+    r.window(r.N, *pl.WIN_LINK_N[0], W, 2, (.36, .70), light=.4)
     leaf("Door_Link", "x", r.x0 - .02, *pl.D_LINK, r.z, 2.22, 1, "b", (W, "wood_cor_door"), ROWS, 88)
     r.finish("plaster_cor", dict(h=.95, mat=W, pitch=.55, field=None), COVE, W, floor=boards(M, "wood_oak", r, "y", .12), trim=W)
     m = r.m
@@ -40,8 +40,8 @@ def link(M, coll):
     m.world()
     r.save("Furniture")
     r.rug(13.75, 14.65, 12.6, 15.2, "rug_hall")
-    r.lamps([("bowl", 14.1, 13.75, .52)], 24)
-    r.fill(6)
+    r.lamps([("bowl", 14.1, 13.75, .52)], 9)
+    r.fill(3)
 
 
 def master(M, coll):
