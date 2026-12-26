@@ -10,6 +10,8 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 
 門・坂道・洋館の外観・内観を1つにつないだ、歩いて回れるシーン（`House`）もあります。
 
+さらに、洋館のまわりの町（三咲町と社木）を地図をもとに作り、洋館とつなげました（`scripts/build_town.py`）。
+
 | 合体版の門 | 合体版の洋館 | 合体版の中（玄関ホール） |
 |---|---|---|
 | ![合体版の門](renders/house/gate.png) | ![合体版の正面](renders/house/front.png) | ![合体版の玄関ホール](renders/house/hall.png) |
@@ -21,7 +23,8 @@ CG[J26] 自由制作課題のBlenderプロジェクトです。森の丘の上�
 | `scripts/build_scene.py` | v2（外観）の入口。2つのシーンを組み立てる |
 | `scripts/build_interior.py` | 内観の入口。8つのシーンを組み立てる |
 | `scripts/build_house.py` | 合体版の入口。門から部屋の中までつながったシーンを1つ組み立てる |
-| `scripts/magiccg/` | 外観・内観・合体版の部品（下の表） |
+| `scripts/build_town.py` | 町の入口。洋館と、まわりの町をひとつにつなげて組み立てる |
+| `scripts/magiccg/` | 外観・内観・合体版・町の部品（下の表） |
 | `renders/v2/` | v2 のレンダリング画像 |
 | `renders/house/` | 合体版のレンダリング画像 |
 | `scripts/poster_scene_day.py` | 旧版。ポスター構図のシーンを1ファイルで生成するスクリプト |
@@ -178,6 +181,69 @@ blender -b -P scripts/build_house.py -- --save render_out/house.blend --render r
 - 門と森には、洋館とは少し違う向きの日差し（`Sun_Gate` / `Sun_Forest`）を当てています。洋館の日差しのままだと、門の正面が陰になるためです。
 - `Gate_View` と違って洋館はつぶさずに実寸で置いているので、切妻の正面が画像より広く見えます。屋根と煙突の色も、合体版の洋館のままです。
 - 光は昼だけです。どの部屋も同じシーンの光で照らすので、`build_interior.py` の各シーンとは明るさや色が違います。
+
+## 使い方（洋館のまわりの町）
+
+`scripts/build_town.py` を Blender の「Scripting」タブで読み込んで ▶ を押します。洋館と町がひとつにつながったファイルができます。
+
+```
+blender -b -P scripts/build_town.py -- --save render_out/town.blend --render render_out/town
+```
+
+門の前の道を右へ進むとアスファルトの坂になり、丘を下りて町へ出ます。町の広さは東西およそ 9.6 km、南北およそ 6.8 km で、建物はおよそ 6 万軒あります。組み立てに2〜3分かかり、描画は1場面 15 秒前後です。描画ではメモリーを約 7 GB、GPU のメモリーを約 4.5 GB 使います（RTX 2070 SUPER で確認）。
+
+| シーン（`--views` の名前） | 内容 |
+|---|---|
+| `Town` | 町と洋館の全体。カメラは下の表の14台 |
+| `Town_Vista`（`vista`） | 白犬塚の坂のとちゅうから町を見わたす |
+| `Town_Rain`（`rain`） | 雨の白犬塚の坂 |
+| `Town_Slope`（`slope`） | 坂道の住宅地 |
+| `Town_School`（`school`） | 私立三咲高等学校の正門 |
+| `Town_ParkGate`（`park_gate`）/ `Town_ParkPath`（`park_path`） | 三咲中央公園の入口 / 石畳の道 |
+| `Town_Downtown`（`downtown`）/ `Town_Main`（`main`） | 社木の繁華街 / 目抜き通り |
+| `Town_Map`（`map`） | 地図の画像と同じ範囲を、真上から写したもの |
+| `House` | 洋館。部屋の中を見るときはこちら（`build_house.py` と同じ） |
+
+`Town_` の付くシーンは、`Town_Map` を除いて、参考画像と同じカメラ・光・天気です。町の部品はどのシーンも同じものを使っています。
+
+| `Town` のカメラ（`--views` の名前） | 場所 |
+|---|---|
+| `Town_Cam_Aerial`（`aerial`）/ `Town_Cam_Hill`（`hill`） | 川の南の空から / 洋館の丘の上から |
+| `Town_Cam_Mansion`（`mansion`）/ `Town_Cam_Lane`（`lane`）/ `Town_Cam_SlopeTop`（`slope_top`） | 洋館 / 門の前の道 / 坂の下り口 |
+| `Town_Cam_Church`（`church`）/ `Town_Cam_Tsukiji`（`tsukiji`）/ `Town_Cam_Apartment`（`apartment`） | 合田教会 / 槻司邸 / アパート |
+| `Town_Cam_Arcade`（`arcade`）/ `Town_Cam_Station`（`station`）/ `Town_Cam_Aquarium`（`aquarium`） | 三咲町商店街 / 社木駅前 / チュラーミニ水族館 |
+| `Town_Cam_OldSchool`（`old_school`）/ `Town_Cam_Reien`（`reien`）/ `Town_Cam_Funfair`（`funfair`） | 三咲高校の旧校舎 / 礼園女学院 / 廃遊園地 |
+
+| オプション | 内容 |
+|---|---|
+| `--views rain,station` | 描く場所を選ぶ（カンマ区切り。既定は全部） |
+| `--render フォルダ` `--percent 50` `--samples 64` | 描画して保存する。解像度（%）とサンプル数（既定は 100% と 160） |
+| `--save ファイル` | .blend に保存する（約 400 MB） |
+| `--draft` | 木や草を減らして早く確かめる |
+| `--no-house` | 洋館を省いて、町だけを作る |
+
+注意：実行すると、開いているファイルの中身は全部消えます。**Cycles 専用**です。画面の表示が重いときは、シーンのコレクション `Town_Greens`（木）や `Town_Buildings`（建物）を隠してください。
+
+### 部品（町）
+
+| ファイル | 内容 |
+|---|---|
+| `townmap.py` | 地図のデータ：道・施設の位置、地形の高さ、街区の割りつけ。位置は地図の画像の画素で書いてある |
+| `town.py` | 組み立て：参考画像ごとのシーン（`VIEWS` と `look_…`）、全体のシーンのカメラ（`CAMERAS`）、洋館とのつなぎ |
+| `street.py` / `homes.py` | 道路・家並み・木・電柱・川・線路 / 建物の原型（一戸建て・集合住宅・商店・ビル） |
+| `hillside.py` | 門から下りる坂と道ばたの林、見晴らし、雨の坂、坂道の住宅地 |
+| `uptown.py` / `campus.py` / `park.py` | 繁華街と目抜き通り / 高校 / 三咲中央公園と三咲丘の公園 |
+| `landmarks.py` / `funfair.py` | 教会・駅・水族館・槻司邸・アパート・商店街・旧校舎・女学院 / 廃遊園地 |
+| `townkit.py` / `town_mats.py` / `grove.py` / `weather.py` | 小物と文字 / 材質 / 近くで見る木 / 空・雨・霧 |
+
+### 作りのメモ（町）
+
+- 門の位置を、地図の「正門・白犬塚の坂」に合わせました。洋館から門までは今までの模型（坂道約165 m）のままなので、地図の洋館と門の間（約1.3 km）より短くなっています。門から先は、地図の縮尺（208.5 画素で 1 km）どおりです。
+- 三咲中央公園と三咲丘の公園の木立は、地図の濃い緑の丸に合わせた木に、推定の林を足したものです。
+- 参考画像のある8か所は、カメラと寸法を画像のパースから逆算しています。離れた所や画像に写っていない裏側は、作りが粗くなります。
+- **地図と画像にないものは推定です**：細い道、土地の高さ、家並み、教会・駅・水族館・槻司邸・アパート・商店街・旧校舎・女学院・遊園地の形。
+- 看板や店の名前は、地図にある名前か、一般の言葉・架空の名前です。人物は入れていません。
+- 家やビルは65種類の原型を並べたもので、1軒ごとに向き・大きさ・色が変わります。位置で決まる乱数を使っているので、一部を直しても、ほかの家並みは変わりません。
 
 ## 使い方（旧版）
 

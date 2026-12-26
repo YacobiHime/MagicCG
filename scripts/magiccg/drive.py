@@ -98,7 +98,11 @@ _k = np.hanning(17)
 _rz = np.convolve(np.pad(np.interp(_ry, RISE[:, 0], RISE[:, 1]), 8, mode="edge"), _k / _k.sum(), "valid")
 
 
-def wild(x, y):
+OUTSIDE = None                                            # 町のシーンでは、丘の外側の地形をつなぐ関数を入れる（townmap.outside）
+ROADS = []                                                # 町のシーンで足す道： (点の列, 半分の幅)。木をよける
+
+
+def wild(x, y, outside=True):
     """道をならす前の地形。洋館のまわりは平らで、門の方へ丘を下る。洋館の奥・左右・門の向こうの遠くは高くなる"""
     X, Y = to_world(x, y)
     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -108,7 +112,8 @@ def wild(x, y):
     z = z + (np.interp(y, _ry, _rz) - DROP)
     on = smooth(20, 40, y) * (1 - smooth(70, 80, y))
     z = z + (.38 * np.sin(x * .31 + y * .17) + .22 * np.sin(x * .13 - y * .41)) * on
-    return z + 24 * smooth(30, 98, -y) + 7 * smooth(60, 118, np.abs(x)) * (1 - smooth(50, 90, y))
+    z = z + 24 * smooth(30, 98, -y) + 7 * smooth(60, 118, np.abs(x)) * (1 - smooth(50, 90, y))
+    return OUTSIDE(x, y, z) if OUTSIDE and outside else z
 
 
 def profile():
@@ -163,7 +168,10 @@ def blocked(x, y, pad=0.0):
     yard = (np.abs(x) < 5.3 + pad) & (y > -7.7 - pad) & (y < .5)
     wall = (np.abs(x) < WALL + 2.2 + pad) & (np.abs(y - .15) < .55 + pad)
     eye = (np.abs(x) < 2.2 + pad) & (y > -CAM - 2.5 - pad) & (y < 0)
-    return (d < HALF + .03 + pad) | (e < 1.9 + pad) | yard | wall | eye
+    town = np.zeros(np.shape(d), bool)
+    for line, half in ROADS:
+        town |= near(line, x, y)[0] < half + pad
+    return (d < HALF + .03 + pad) | (e < 1.9 + pad) | yard | wall | eye | town
 
 
 def sight(x, y, z, R=2.0):
@@ -408,7 +416,7 @@ def forest(M, lib, coll, draft):
     n = 480 if draft else 1000
     p = np.stack([r.uniform(-150, 150, n), r.uniform(-124, -36, n)], 1)
     e = np.stack([r.choice((-1, 1), n // 3) * r.uniform(68, 130, n // 3), r.uniform(-36, 62, n // 3)], 1)
-    p = np.vstack([p, e[~blocked(e[:, 0], e[:, 1], 2.5)]])
+    p = np.vstack([p[~blocked(p[:, 0], p[:, 1], 2.5)], e[~blocked(e[:, 0], e[:, 1], 2.5)]])
     plant("Drive_Far", coll, far, p, r.integers(0, 7, len(p)), r.uniform(7, 11.5, len(p)), r.uniform(0, 6.28, len(p)), 1.1)
     # ---- 洋館の後ろの山 ----
     n = 2400 if draft else 5200
