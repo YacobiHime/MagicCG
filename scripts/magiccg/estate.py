@@ -10,13 +10,15 @@ import math
 import bpy
 import numpy as np
 
-from . import drive, hall, house, interior, kitchen, living, mansion, parts, scene, upstairs
+from . import back, drive, east2, hall, house, interior, kitchen, living, mansion, parts, rooms, scene, upstairs, west1, west2, west3
 from . import materials as mt
 from .kit import Mesh, collection, srgb, unit
+from . import plan as pl
 from .plants import grass_blades, leaf_quads, seed_heads
 from .world import inside
 
 F2, F3, FB = hall.F2, hall.F3, upstairs.FB
+PLACES = (("Rooms_1F_West", west1), ("Rooms_Back", back), ("Rooms_2F_West", west2), ("Rooms_2F_East", east2), ("Rooms_3F_West", west3))     # イメージ画像のない部屋
 FRONT_EDGE = -8.6                                         # テラスの正面
 STEPS = (-1.9, 1.9)
 CORNER = 21.6
@@ -52,6 +54,30 @@ VIEWS = {
     "kitchen_window": ((12.55, 14.55, 1.50), 128.0, 860, 440),
     "kitchen_door": ((18.6, 17.6, .45), 125.0, 1000, 560),
     "sunroom": ((13.0, 9.9, 1.55), 222.0, 850, 500),
+    "dining": ((-4.50, 11.79, 1.55), 152.0, 800, 470),
+    "library": ((-11.60, 7.15, 1.55), 345.0, 800, 470),
+    "music": ((-17.42, 10.25, 1.55), 207.0, 800, 480),
+    "washroom": ((-17.42, 12.86, 1.55), 252.0, 760, 520),
+    "back_passage": ((-18.60, 15.05, 1.50), 265.0, 900, 500),
+    "pantry": ((3.80, 9.64, 1.55), 294.0, 780, 480),
+    "guest": ((-3.75, 7.48, F2 + 1.55), 74.0, 800, 470),
+    "billiard": ((-9.15, 7.15, F2 + 1.55), 53.0, 800, 500),
+    "bathroom": ((-15.23, 12.37, F2 + 1.55), 130.0, 780, 520),
+    "dressing": ((-15.57, 5.72, F2 + 1.55), 30.0, 780, 500),
+    "linen": ((6.72, 8.37, FB + 1.55), 32.0, 760, 480),
+    "link": ((14.65, 15.15, F2 + 1.50), 170.0, 760, 500),
+    "master": ((18.50, 10.25, FB + 1.55), 118.0, 780, 480),
+    "porch": ((12.65, 3.90, 4.12 + 1.50), 49.0, 760, 500),
+    "study": ((-12.90, 11.02, F3 + 1.60), 252.0, 780, 480),
+    "atelier": ((-15.0, 4.40, F3 + 1.60), 22.0, 780, 480),
+    "attic": ((-5.20, 4.75, pl.FA + 1.55), 358.0, 760, 480),
+    "tower": ((-2.85, 10.95, pl.FT + 1.55), 119.0, 720, 520),
+    "stairtop": ((4.35, 12.22, pl.FS + 1.55), 202.0, 760, 480),
+    "garret": ((4.35, 4.30, pl.FS + 1.50), 327.0, 760, 480),
+    "drying": ((12.65, 9.12, pl.FS + 1.55), 68.0, 780, 480),
+    "balcony": ((-9.35, 5.95, F3 + 1.55), 128.0, 900, 520),
+    "east": ((37.0, 27.0, 1.2), 131.0, 1350, 740),
+    "west": ((-37.0, -14.0, 1.0), 303.0, 1350, 740),
     "back": ((-22.0, 41.0, 1.2), 207.0, 1350, 740),
 }
 
@@ -229,6 +255,13 @@ def lights(L, woods):
         P(L, "Fill_Corridor_%d" % i, (x, upstairs.CY1 - .06, F2 + 2.1), (x, upstairs.CY0, F2 + 1.0), (1.6, 2.0), 60, "#F6F6FF", 170)
     P(L, "Fill_Bedroom", (11.25, 7.02, FB + 1.70), (11.35, 11.1, FB + .7), (1.0, 1.9), 52, "#FFFEF5", 170)
     P(L, "Fill_Bedroom_Room", (10.85, 10.3, FB + 2.8), (10.75, 10.1, FB), (2.4, 2.4), 44, "#F4F4FF", 150)
+    # イメージ画像のない部屋（west1.py など）：窓ぎわの光と、灯
+    for name, p, to, size, power, color in rooms.LIGHTS:
+        P(L, "Fill_" + name, p, to, size, power, color, 160)
+    for name, p, power, color, lamp in rooms.BULBS:
+        ob = interior.bulb(L, name, p, power, color, .05, False)
+        if lamp:
+            interior.spare(ob, lamp)
     # リビング・サンルーム
     for i, x in enumerate((5.51, 7.85, 10.19)):
         P(L, "Fill_Living_%d" % i, (x, living.Y0 + .42, 1.7), (x, 8, .9), (1.3, 1.8), 46, "#FFF8EE", 170)
@@ -273,14 +306,19 @@ def build(M, I, lib, draft=False):
     s = scene.new_scene("House")
     top = {n: collection("House_" + n, s) for n in ("Rooms", "Shell", "Doors", "Ground", "Trees", "Gate", "Forest", "Light")}
     pane = house.see_through(I)
+    rooms.begin()
     parts.OPEN.update(house.OPENINGS)
     try:
-        rooms = interior.build_rooms(I)
+        made = list(interior.build_rooms(I).values())
+        for name, k in PLACES:
+            c = bpy.data.collections.new(name)
+            k.build(I, c)
+            made.append(c)
     finally:
         parts.OPEN.clear()
-    for c in rooms.values():
+    for c in made:
         top["Rooms"].children.link(c)
-    bad = house.check(rooms.values())
+    bad = house.check(made)
     print("部屋が外側からはみ出していないかの確認：", bad or "問題なし")
     house.shell(M, I, top["Shell"], pane)
     house.sun_room(M, I, top["Shell"], pane)

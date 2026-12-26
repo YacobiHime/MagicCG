@@ -38,9 +38,9 @@ if _p not in sys.path:
 
 import magiccg                                                       # noqa: E402
 from magiccg import (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats,    # noqa: E402
-                     hall, upstairs, living, kitchen, interior, house, drive, estate)
+                     hall, upstairs, living, kitchen, interior, plan, rooms, props, house, west1, back, west2, east2, west3, drive, estate)
 
-for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, kitchen, interior, house, drive, estate):
+for _m in (kit, materials, scene, gate, mansion, plants, world, parts, furniture, patterns, interior_mats, hall, upstairs, living, kitchen, interior, plan, rooms, props, house, west1, back, west2, east2, west3, drive, estate):
     importlib.reload(_m)
 
 

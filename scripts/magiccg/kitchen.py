@@ -28,6 +28,7 @@ H = 3.25                                 # 天井（この上は寝室と廊下�
 WIN_N = (8.80, 11.40, 1.12, 2.72)        # 流しの上の窓（x0, x1, z0, z1）。3枚に分かれる
 WIN_E = (12.08, 12.98, 1.12, 2.60)       # 東の窓（y0, y1, z0, z1）
 BACK_DOOR = (13.50, 14.40)               # 勝手口（y）
+PANTRY = (8.80, 9.58)                    # 西の壁の、配膳室への扉（y）。合体版だけにある
 TILE = 1.50                              # 白タイルを張る高さ
 BREAST = (9.70, 12.20, .50)              # 煙突の出っ張り（y0, y1, 奥行き）
 HEARTH = (10.02, 11.88, 1.95)            # その中の、ストーブを置く所（y0, y1, 高さ）
@@ -330,8 +331,11 @@ def shell(M, coll):
     dado(s, -XS, -X0, [(da - .12, db + .12, -1, 9)])
     s.door(da, db, 0, DOOR_H, K, w=.12, recess=.06, key="kitchen_in")
     w = Wall(m, M, (X0, 0, 0), (0, 1, 0))                          # 西（ストーブ）。x=y
-    w.fill(Y0, Y1, 0, H, P)
-    dado(w, Y0, ba)
+    pd = [(*PANTRY, 0, DOOR_H)] if "kitchen_pantry" in OPEN else []
+    w.fill(Y0, Y1, 0, H, P, pd)
+    dado(w, Y0, ba, [(PANTRY[0] - .09, PANTRY[1] + .09, -1, 9)] if pd else ())
+    if pd:                                                         # 配膳室への扉
+        w.door(*PANTRY, 0, DOOR_H, K, w=.09, key="kitchen_pantry")
     dado(w, bb, Y1)
     q = Wall(m, M, (XS, 0, 0), (0, -1, 0))                         # 南東の欠けた角の2面。食器棚の壁は x=-y、もう1面は x=-X
     q.fill(-YS, -Y0, 0, H, P)

@@ -26,8 +26,8 @@ def link(M, coll):
     r.finish("plaster_cor", dict(h=.95, mat=W, pitch=.55, field=None), COVE, W, floor=boards(M, "wood_oak", r, "y", .12), trim=W)
     m = r.m
     a, b = pl.D_MASTER
-    m.box((a, r.y0 - .20, r.z - .02), (b, r.y0 + .28, pl.FB + .002), M[W], None, .008)            # 主寝室へ上がる段
-    m.box((a, r.y0 - .40, r.z - .02), (b, r.y0 - .19, pl.FB), M[W])
+    m.box((a, r.y0 - .20, r.z), (b, r.y0 + .28, pl.FB + .002), M[W], None, .008)            # 主寝室へ上がる段
+    m.box((a, r.y0 - .40, r.z), (b, r.y0 - .19, pl.FB), M[W])
     fu.place(m, r.x1 - .30, 13.80, 180, r.z)
     fu.chest(m, M, 1.5, .42, .44, W)
     fu.superbox(m, (0, 0, .48), (1.44, .40, .09), M["velvet"], .16, nu=32, nv=10, crown=.2)

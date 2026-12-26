@@ -28,6 +28,7 @@ Y3 = 11.1 - 15 * .27           # 3本目の階段を上りきる位置（y）
 DOOR_L, DOOR_R = (5.22, 6.38), (5.98, 7.14)          # 左右の壁の扉（y の範囲）。右がリビング
 DOOR_H = 2.05
 SCREEN, FRONT = -1.5, -5.1     # ガラスの間仕切り、玄関扉
+SIDE_X = 2.30                            # 風除室の左右の壁（x）
 
 
 # ------------------------------------------------------------------ 共通の小物
@@ -135,7 +136,7 @@ def shell(M, coll):
             if not (sx > 0 and y > 8.3):
                 w.rect(p, q, 0, .17, 0, .075, "wood_dark", None, .006)
         # 扉・三角のペディメント
-        w.door(da, db, 0, DOOR_H, "wood_door", knob="r" if sx < 0 else "l", case=False, recess=.10, key="living" if sx > 0 else None)
+        w.door(da, db, 0, DOOR_H, "wood_door", knob="r" if sx < 0 else "l", case=False, recess=.10, key="living" if sx > 0 else "hall_left")
         xm = (da + db) / 2
         w.rect(xm - .40, xm + .40, 2.28, 2.34, 0, .09, P, None, .006)
         w.rect(xm - .38, xm + .38, 2.22, 2.28, 0, .055, P, None, .006)
@@ -416,7 +417,7 @@ def front(M, coll):
 
     # 風除室
     m = Mesh(seed=231)
-    X = 2.30
+    X = SIDE_X
     rng = m.rng
     m.box((-X, FRONT, -.06), (X, SCREEN, -.004), M["joint"])
     tone = lambda k: lambda i, j: rng.uniform(.9, 1.06) if (i + j) % 2 == k else None
@@ -427,7 +428,7 @@ def front(M, coll):
         a, b = sorted((-s * FRONT, -s * SCREEN))
         d0, d1 = sorted((-s * -3.95, -s * -3.05))
         w.fill(a, b, 0, 3.5, "plaster_lav", [(d0, d1, 0, 2.05)])
-        w.door(d0, d1, 0, 2.05, D, w=.10)
+        w.door(d0, d1, 0, 2.05, D, w=.10, key="side_l" if s < 0 else "side_r")
         w.wainscot(a, d0 - .11, .68, 2, D, d=.02, base=.14)
         w.wainscot(d1 + .11, b, .68, 2, D, d=.02, base=.14)
     m.box((-X, FRONT, 3.5), (X, SCREEN, 3.6), M["plaster"])

@@ -13,7 +13,7 @@ import numpy as np
 from . import furniture as fu
 from .hall import CEIL, F2, F3, HX, PASS, PASS_H, R, WELL, Y3, rug
 from .kit import Mesh
-from .parts import HANDRAIL, Wall, bar, bowl_lamp, bracket_iron, corbel, curtain, newel, sweep
+from .parts import HANDRAIL, OPEN, Wall, bar, bowl_lamp, bracket_iron, corbel, curtain, newel, sweep
 
 CY0, CY1 = PASS[3], 15.45                # 廊下の、手前と奥の壁（y）
 CX0, CX1 = -19.0, 13.0                   # 廊下の両端（x）
@@ -22,6 +22,8 @@ LX0, LX1, LY0, LY1 = -8.6, -HX, WELL[2], 11.75       # 3階ホール。LY1=奥�
 LN = CY0 - .15                           # 3階ホールの奥（窓）の壁（y）
 BED = (7.85, 12.90, 6.98, CY0 - .15)     # 寝室（x0, x1, y0, y1）
 BED_DOOR = (9.70, 10.52)                 # 寝室の扉（x）。参考画像5の左手前の扉
+JIB = (4.76, 5.46)                       # リネン室へ入る、腰板にまぎれた扉（x）。合体版だけにある
+PORCH_DOOR = (7.98, 8.72, 4.12, 6.12)    # 寝室の南の壁から、ガラス屋根のポーチへ出る扉（x0, x1, z0, z1）。合体版だけにある
 NORTH_WINDOWS = (-7.60, -5.90, -4.20)    # 3階ホールの奥の窓の中心（x）
 FB = F2 + R                              # 寝室の床。下のリビングの天井をよけて、廊下より1段高い
 
@@ -92,11 +94,15 @@ def corridor(M, coll):
     n = Wall(m, M, (0, CY0, F2), (-1, 0, 0))
     doors = [BED_DOOR, (-7.95, -7.05), (-11.60, -10.70), (-15.45, -14.55)]
     pa, pb = -PASS[1], -PASS[0]                                  # 階段からの通路の出口
-    n.fill(-CX1, -CX0, 0, CH, "plaster_cor", [(-b, -a, 0, 2.22) for a, b in doors] + [(pa, pb, 0, PASS_H)])
+    n.fill(-CX1, -CX0, 0, CH, "plaster_cor", [(-b, -a, 0, 2.22) for a, b in doors] + [(pa, pb, 0, PASS_H)] + ([(-JIB[1], -JIB[0], 0, 2.22)] if "jib" in OPEN else []))
     for a, b in doors:
-        n.door(-b, -a, 0, 2.22, "wood_cor_door", rows=((.22, 1.10), (1.26, None)), w=.13, recess=.03, kr=.040, key="bedroom" if a == BED_DOOR[0] else None)
+        n.door(-b, -a, 0, 2.22, "wood_cor_door", rows=((.22, 1.10), (1.26, None)), w=.13, recess=.03, kr=.040, key={BED_DOOR[0]: "bedroom", -7.95: "guest", -11.60: "billiard", -15.45: "bath"}[a])
     piers = [10.89, 7.90, 4.40, .90, -5.55, -9.25, -12.75, -16.60]
     solid = sorted([(-b - .16, -a + .16) for a, b in doors] + [(pa - .19, pb + .19)] + [(-x - .32, -x + .32) for x in piers])
+    if "jib" in OPEN:
+        solid = sorted(solid + [(-JIB[1], -JIB[0])])
+        n.reveal(-JIB[1], -JIB[0], 0, 2.22, OPEN["jib"], D, bottom=False)
+        n.rect(-JIB[0], -4.72, 0, .95, 0, .03, D)
     x = -CX1
     for a, b in solid + [(-CX0, -CX0)]:                          # 腰板
         if a - x > .25:
@@ -139,7 +145,7 @@ def corridor(M, coll):
     e.picture(14.05, 14.85, 1.35, 2.35, "gilt", "canvas_lake")
     g = Wall(m, M, (CX1, 0, F2), (0, -1, 0))
     g.fill(-CY1, -CY0, 0, CH, "plaster_cor", [(-14.95, -13.95, 0, 2.22)])
-    g.door(-14.95, -13.95, 0, 2.22, "wood_cor_door", w=.15)
+    g.door(-14.95, -13.95, 0, 2.22, "wood_cor_door", w=.15, key="link")
     sweep(m, [(CX0, CY0, F2 + CH), (CX1, CY0, F2 + CH), (CX1, CY1, F2 + CH), (CX0, CY1, F2 + CH)], CROWN2, M[D], closed=True)
     m.to_object("Corridor_Walls", coll)
 
@@ -157,7 +163,7 @@ def corridor(M, coll):
     n.picture(3.95, 4.95, 1.20, 2.10, "gilt", "canvas_lake", .07, .05)
     n.picture(-.10, 1.00, 1.20, 2.20, "gilt", "canvas_coast", .07, .05)
     n.picture(13.45, 14.25, 1.25, 2.25, "gilt", "canvas_coast", .07, .05)
-    for x, w in ((6.05, 1.55), (2.65, 1.5), (-.75, 1.5), (-13.70, 1.2)):
+    for x, w in ((6.66 if "jib" in OPEN else 6.05, 1.55), (2.65, 1.5), (-.75, 1.5), (-13.70, 1.2)):
         fu.place(m, x, CY0 + .22, 90, F2)
         fu.chest(m, M, w, .30, .48)
     fu.place(m, 8.72, CY0 + .26, 90, F2, .78)
@@ -232,13 +238,14 @@ def landing(M, coll):
         w.wainscot(x, e, 1.20, max(1, int(round((e - x) / .42))), W, **kw)
         x = b + .13
     for a, b in doors:
-        w.door(a, b, 0, 2.15, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, d_case=.045)
+        w.door(a, b, 0, 2.15, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, d_case=.045, key="balcony" if a < 8 else "study")
     # 南の壁：手すりの突き当たりの角に、欄間付きの扉
     s = Wall(m, M, (0, LY0, F3), (-1, 0, 0))
     da, db, dh, tr = 3.82, 4.70, 2.08, .42
     s.fill(-WELL[1], -LX0, -.40, top, PL, [(da, db, 0, dh + tr + .06)])
-    s.door(da, db, 0, dh, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, transom=tr, d_case=.045)
-    s.quad(da, db, 0, dh + tr + .06, "wood_dark", -.12)
+    s.door(da, db, 0, dh, W, rows=((.18, .62), (.72, 1.16), (1.26, 1.62), (1.72, None)), w=.12, transom=tr, d_case=.045, key="balcony_s")
+    if "balcony_s" not in OPEN:
+        s.quad(da, db, 0, dh + tr + .06, "wood_dark", -.12)
     s.wainscot(1.86, da - .13, 1.20, 4, W, **kw)
     s.wainscot(db + .13, -LX0, 1.20, 9, W, **kw)
     Wall(m, M, (0, LY0 - .10, 0), (1, 0, 0)).fill(-HX, -1.69, F3 - .40, CEIL + .02, PL)      # ホールの側から見える裏面
@@ -334,7 +341,13 @@ def bedroom(M, coll):
     e.strip(-y1, -y0, 0, base, "wood_dark")
     s = Wall(m, M, (0, y0, FB), (-1, 0, 0))                        # 南（窓）
     wa, wb, wz0, wz1 = -11.765, -10.726, .62, 2.70               # 窓。壁の座標は x=-X
-    s.fill(-x1, -x0, 0, H, P, [(wa, wb, wz0, wz1)])
+    pd = [(-PORCH_DOOR[1], -PORCH_DOOR[0], PORCH_DOOR[2] - FB, PORCH_DOOR[3] - FB)] if "porch" in OPEN else []
+    s.fill(-x1, -x0, 0, H, P, [(wa, wb, wz0, wz1)] + pd)
+    for a, b, c, d in pd:                                        # ポーチへ出る扉。床が高いので、踏み段を1つ置く
+        s.casing(a, b, c, d, D, .08, .025, foot=False)
+        s.reveal(a, b, c, d, OPEN["porch"], D)
+        s.rect(a - .10, b + .10, 0, .19, 0, .30, D, None, .010)
+        s.rect(a - .08, b + .08, .19, c, 0, .026, D)
     s.strip(-x1, -x0, 0, base, "wood_dark")
     w = Wall(m, M, (x0, 0, FB), (0, 1, 0))
     w.fill(y0, y1, 0, H, P)
