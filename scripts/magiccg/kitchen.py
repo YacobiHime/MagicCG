@@ -5,7 +5,7 @@
   北の壁 … 裏庭に面した3枚の窓と流し
   西の壁 … 煙突の出っ張りと、鋳物の料理用ストーブ（上に、リビングの暖炉と同じ煙突がある）
   東の壁 … 手前に食器棚。奥の広がりに窓と、テラスへ出る勝手口
-  南の壁 … リビングへの扉（上に呼び鈴の箱）、冷蔵庫、戸棚
+  南の壁 … リビングへの扉（上に呼び鈴の箱）、木の氷箱、戸棚
 壁に付くものは parts.Wall の座標系、置き家具は furniture.place の座標系で作る。
 """
 
@@ -20,7 +20,7 @@ from .kit import Mesh, catmull, rot_z
 from .living import KITCHEN as DOOR
 from .living import X1 as XS
 from .living import Y1 as LY1
-from .parts import OPEN, Wall, corbel, curtain, globe, scroll, sweep
+from .parts import OPEN, Wall, corbel, curtain, scroll, sweep
 
 X0, X1 = 7.50, 13.00                     # 左右の壁。y が YS より手前では、右の壁は XS
 Y0, YS, Y1 = LY1 + .20, 11.40, 15.45     # 手前の壁、欠けた角、奥の壁
@@ -29,7 +29,7 @@ WIN_N = (8.80, 11.40, 1.12, 2.72)        # 流しの上の窓（x0, x1, z0, z1�
 WIN_E = (12.08, 12.98, 1.12, 2.60)       # 東の窓（y0, y1, z0, z1）
 BACK_DOOR = (13.50, 14.40)               # 勝手口（y）
 PANTRY = (8.80, 9.58)                    # 西の壁の、配膳室への扉（y）。合体版だけにある
-TILE = 1.50                              # 白タイルを張る高さ
+TILE = 1.50                              # タイルを張る高さ
 BREAST = (9.70, 12.20, .50)              # 煙突の出っ張り（y0, y1, 奥行き）
 HEARTH = (10.02, 11.88, 1.95)            # その中の、ストーブを置く所（y0, y1, 高さ）
 TABLE = (9.85, 11.95)                    # 調理台の中心
@@ -66,7 +66,7 @@ def step(w, d):
     return Wall(w.m, w.M, w.at(0, 0, d), w.r, w.up)
 
 
-def glazed(w, x0, x1, z0, z1, mat="tile_wall", tw=.20, th=.10, holes=(), d=.012, bond=True, gap=.004):
+def glazed(w, x0, x1, z0, z1, mat="tile_cream", tw=.152, th=.152, holes=(), d=.012, bond=False, gap=.004):
     """つやのあるタイルを1枚ずつ張る。少しずつ傾けて、映り込みをゆらす。holes=(x0, x1, z0, z1) は張らない所"""
     rng = w.m.rng
     w.fill(x0, x1, z0, z1, "grout", holes, d - .005)
@@ -100,9 +100,9 @@ def glazed(w, x0, x1, z0, z1, mat="tile_wall", tw=.20, th=.10, holes=(), d=.012,
 
 
 def dado(w, x0, x1, holes=(), d=.012):
-    """白いタイルの腰壁：上に緑の帯と木の笠木、下に幅木"""
+    """古びたクリーム色のタイルの腰壁：上に瓶色の帯と木の笠木、下に幅木"""
     glazed(w, x0, x1, 0, TILE - .10, holes=holes, d=d)
-    glazed(w, x0, x1, TILE - .10, TILE, "tile_green", .10, .10, holes, d, False)
+    glazed(w, x0, x1, TILE - .10, TILE, "tile_bottle", .10, .10, holes, d, False)
     xs = [x0] + sorted(v for h in holes for v in h[:2] if x0 < v < x1) + [x1]
     for a, b in zip(xs, xs[1:]):
         c = (a + b) / 2
@@ -312,7 +312,7 @@ def herbs(m, M, x, y, z, L=.30, seed=0, mat="herb"):
 # ------------------------------------------------------------------ 部屋の形
 def shell(M, coll):
     m = Mesh(seed=700)
-    for x0, x1, y0, y1 in ((X0, XS, Y0, YS), (X0, X1, YS, Y1)):    # 床：象牙色と赤レンガ色の市松のタイル
+    for x0, x1, y0, y1 in ((X0, XS, Y0, YS), (X0, X1, YS, Y1)):    # 床：黄土色と赤レンガ色の市松のタイル
         m.box((x0, y0, -.06), (x1, y1, -.004), M["grout"], .45)
         for k, mat in enumerate(("tile_ivory", "tile_brick")):
             tiles(m, M[mat], x0, x1, y0, y1, .30, .30, X0, Y0, lambda i, j: m.jitter(.09, .03) if (i + j) % 2 == k else None, gap=.005)
@@ -369,7 +369,7 @@ def shell(M, coll):
         m.tube([A, B], .008, M["brass_old"], sides=8)
         for i in range(2 * k):
             p, o = A + (B - A) * (i + .02) / (2 * k), A + (B - A) * (i + .98) / (2 * k)
-            curtain(m, M, p, o, rod - .34, rod + .008, "linen", 5, .013, seed=40 + i, nz=8)
+            curtain(m, M, p, o, rod - .34, rod + .008, "curtain_linen", 5, .013, seed=40 + i, nz=8)
 
     # 煙突の出っ張り
     b = step(w, bd)
@@ -379,9 +379,9 @@ def shell(M, coll):
         g = Wall(m, M, o, rt)
         g.fill(x0, x0 + bd, 0, H, P)
         glazed(g, x0, x0 + bd, 0, hh)
-    glazed(w, ha, hb, 0, hh, "tile_green", .15, .15, bond=False)
+    glazed(w, ha, hb, 0, hh, "tile_bottle", .15, .15, bond=False)
     for o, rt, x0 in (((X0, ha, 0), (-1, 0, 0), -bd), ((X0, hb, 0), (1, 0, 0), 0)):
-        glazed(Wall(m, M, o, rt), x0, x0 + bd + .012, 0, hh, "tile_green", .15, .15, bond=False, d=.0)
+        glazed(Wall(m, M, o, rt), x0, x0 + bd + .012, 0, hh, "tile_bottle", .15, .15, bond=False, d=.0)
     m.poly([(X0, ha, hh), (X0, hb, hh), (X0 + bd, hb, hh), (X0 + bd, ha, hh)], M["soot"])
     b.rect(ba - .05, bb + .05, hh, hh + .20, -bd, .055, K, None, .010)      # まぐさと棚
     b.strip(ba - .05, bb + .05, hh + .14, [(.055, 0), (.075, .012), (.075, .03), (.10, .05), (.10, .062)], K)
@@ -496,7 +496,7 @@ def sink(M, coll):
             for j in range(5):
                 m.tube([(-.07, 0, 0), (-.11, (j - 2) * .010, .006), (-.16, (j - 2) * .024, .004 * (j % 3))], .0022, M["stem"], sides=4)
     heap(m, M["onion"], (9.00, -.27, TOP + .022), .055, .034, 3, 2, .92)
-    m.lathe([(.045, 0), (.047, .004), (.020, .010), (.018, .075), (.060, .080), (.115, .125), (.150, .170), (.153, .176), (.146, .174), (.110, .128), (.001, .090)], M["enamel_white"], (11.72, -.30, TOP), 30)
+    m.lathe([(.045, 0), (.047, .004), (.020, .010), (.018, .075), (.060, .080), (.115, .125), (.150, .170), (.153, .176), (.146, .174), (.110, .128), (.001, .090)], M["stoneware"], (11.72, -.30, TOP), 30)
     heap(m, M["lemon"], (11.72, -.30, TOP + .11), .095, .033, 6, 7, .86)
     jar(m, M, 12.05, -.20, TOP, .055, .20, ("flour", .8))
     jar(m, M, 12.17, -.30, TOP, .045, .15, ("bean", .7))
@@ -504,9 +504,9 @@ def sink(M, coll):
     m.world()
     # 西の作業台：米びつ代わりの缶、鉢、ひき臼
     w.on()
-    for x, r_, h_, mt in ((12.42, .075, .21, "enamel_green"), (12.60, .066, .18, "enamel_green"), (12.76, .058, .15, "enamel_green")):
+    for x, r_, h_, mt in ((12.42, .075, .21, "stoneware"), (12.60, .066, .18, "stoneware"), (12.76, .058, .15, "stoneware")):
         m.lathe([(r_, 0), (r_, h_), (r_ * 1.04, h_ + .002), (r_ * 1.04, h_ + .028), (r_ * .9, h_ + .036), (.012, h_ + .040), (.014, h_ + .055), (.001, h_ + .058)], M[mt], (x, -.15, TOP), 28)
-        m.lathe([(r_ * 1.004, h_ * .45), (r_ * 1.004, h_ * .75)], M["enamel_white"], (x, -.15, TOP), 28)
+        m.lathe([(r_ * 1.004, h_ * .45), (r_ * 1.004, h_ * .75)], M["glaze"], (x, -.15, TOP), 28)
     m.lathe([(.070, 0), (.075, .006), (.120, .060), (.155, .125), (.160, .130), (.150, .130), (.112, .062), (.001, .015)], M["stoneware"], (13.22, -.30, TOP), 32)
     m.box((13.55, -.27, TOP), (13.73, -.09, TOP + .13), M["wood_mid"], None, .008)                # コーヒーミル
     m.lathe([(.055, .13), (.075, .165), (.078, .175), (.070, .175), (.012, .15), (.010, .215), (.001, .22)], M["brass"], (13.64, -.18, TOP), 24)
@@ -577,7 +577,7 @@ def stove(M, coll):
     w.on()
     z = T + .007
     kettle(m, M, c - .56, -.54, z, .108, "copper", 200)
-    pot(m, M, c + .47, -.50, z, .135, .19, "enamel_green", True)
+    pot(m, M, c + .47, -.50, z, .135, .19, "copper", True)
     pot(m, M, c - .06, -.55, z, .11, .085, "copper", False, .20, -60)
     m.lathe([(.104, .055), (.001, .056)], M["soup"], (c - .06, -.55, z), 28)
     z = T + .487
@@ -703,7 +703,7 @@ def table(M, coll):
         m.to_object("Kitchen_Chair_%d" % (i + 1), coll)
 
 
-# ------------------------------------------------------------------ 食器棚・戸棚・冷蔵庫
+# ------------------------------------------------------------------ 食器棚・戸棚・氷箱
 def dresser(M, coll):
     m = Mesh(seed=740)
     w = Wall(m, M, (XS, 0, 0), (0, -1, 0))                                # x=-y
@@ -772,26 +772,28 @@ def dresser(M, coll):
     m.world()
     m.to_object("Kitchen_Cupboard", coll)
 
-    m = Mesh(seed=742)                                                    # 角の丸い、古い電気冷蔵庫
+    m = Mesh(seed=742)                                                    # 樫の氷箱。上の段に氷を入れ、下の段の食べ物を冷やす
     s.m = m
-    xc, W, D, Hf = -9.66, .66, .60, 1.46
+    xc, W, D, Hf, O = -9.66, .74, .52, 1.42, "wood_oak"
+    s.rect(xc - W / 2, xc + W / 2, .10, Hf - .05, 0, D, O, .85)
+    s.rect(xc - W / 2 - .015, xc + W / 2 + .015, 0, .12, 0, D + .018, O, None, .008)
+    s.rect(xc - W / 2 - .03, xc + W / 2 + .03, Hf - .05, Hf, 0, D + .035, O, None, .012)
+    s.rect(xc - W / 2 - .012, xc + W / 2 + .012, Hf - .085, Hf - .05, 0, D + .018, O, None, .008)
+    for a, b, c, e in ((-W / 2 + .03, W / 2 - .03, .90, Hf - .10), (-W / 2 + .03, -.01, .16, .87), (.01, W / 2 - .03, .16, .87)):
+        leaf(s, xc + a, xc + b, c, e, D, O, .065)
+        o = 1 if a + b > .01 else -1
+        u = xc + (b if o > 0 else a)                                      # 真鍮の蝶番と、大きな掛け金
+        for z in (c + .09, e - .13):
+            s.rect(*sorted((u - o * .10, u + o * .012)), z, z + .040, D + .022, D + .029, "brass", None, .003)
+        v = xc + (a if o > 0 else b)
+        s.rect(*sorted((v + o * .004, v + o * .062)), (c + e) / 2 - .045, (c + e) / 2 + .045, D + .022, D + .031, "brass", None, .006)
+        s.rect(*sorted((v + o * .022, v + o * .085)), (c + e) / 2 - .010, (c + e) / 2 + .010, D + .031, D + .056, "brass", None, .007)
+    s.rect(xc - .09, xc + .09, Hf - .078, Hf - .056, D + .018, D + .022, "brass", None, .003)
     s.on()
-    E = M["enamel_cream"]
-    m.box((xc - W / 2 + .03, -D + .06, .0), (xc + W / 2 - .03, -.04, .10), M["iron_black"])
-    fu.superbox(m, (xc, -D / 2 - .02, .08 + (Hf - .08) / 2), (W, D - .04, Hf - .08), E, .14, nu=56, nv=28)
-    fu.superbox(m, (xc, -D - .012, .30 + (Hf - .36) / 2), (W - .035, .085, Hf - .38), E, .16, 1.03, nu=56, nv=28)
-    fu.superbox(m, (xc, -D - .008, .195), (W - .035, .06, .16), E, .2, 1.0, nu=48, nv=16)
+    crock(m, M, xc - .16, -.26, Hf, .075, .17)
+    m.lathe([(.055, 0), (.058, .004), (.105, .05), (.118, .078), (.110, .078), (.095, .05), (.001, .012)], M["copper"], (xc + .14, -.27, Hf), 28)
     m.world()
-    s.rect(xc - W / 2 + .045, xc - W / 2 + .075, .80, 1.02, D + .052, D + .075, "silver", None, .008)
-    s.rect(xc - W / 2 + .045, xc - W / 2 + .11, .955, .985, D + .040, D + .068, "silver", None, .006)
-    s.rect(xc - .07, xc + .07, 1.225, 1.250, D + .050, D + .057, "silver", None, .004)
-    for z in (.45, 1.25):
-        s.rect(xc + W / 2 - .03, xc + W / 2 - .008, z, z + .06, D - .02, D + .035, "silver", None, .006)
-    s.on()
-    crock(m, M, xc - .14, -.28, Hf - .004, .075, .17)
-    m.lathe([(.055, 0), (.058, .004), (.105, .05), (.118, .078), (.110, .078), (.095, .05), (.001, .012)], M["enamel_green"], (xc + .14, -.30, Hf - .004), 28)
-    m.world()
-    m.to_object("Kitchen_Refrigerator", coll)
+    m.to_object("Kitchen_Icebox", coll)
 
 
 # ------------------------------------------------------------------ 棚・灯り・小物
@@ -802,6 +804,8 @@ def shelf(w, x0, x1, z, D=.19):
 
 
 def fittings(M, coll):
+    from .period import oil_hanger                                        # period.py もこのファイルの道具を使うので、ここで読む
+
     m = Mesh(seed=750)
     n = Wall(m, M, (0, Y1, 0), (1, 0, 0))
     g = m.rng
@@ -829,7 +833,7 @@ def fittings(M, coll):
         with local(m, (x, -.105, 1.672), 90):
             m.R = m.R @ np.array([[0, 0, 1.0], [0, 1, 0], [-1, 0, 0]])
             m.T = m.T + m.R @ np.array([0, 0, -.04])
-            cup(m, M, 0, 0, 0, .040, .078, "enamel_white", False, 180, band=(.12, .22, .45))
+            cup(m, M, 0, 0, 0, .040, .078, "porcelain", False, 180, band=(.12, .22, .45))
         m.world()
     # 呼び鈴の箱（リビングへの扉の上）
     s = Wall(m, M, (0, Y0, 0), (-1, 0, 0))
@@ -881,20 +885,14 @@ def fittings(M, coll):
     m.world()
     m.to_object("Kitchen_Fittings", coll)
 
-    m = Mesh(seed=751)                                                    # つり下げた灯
+    m = Mesh(seed=751)                                                    # 鎖で吊った石油ランプ
     for y in LAMPS:
-        x, z = TABLE[0], 1.98
-        m.lathe([(.055, 0), (.055, -.012), (.022, -.035), (.008, -.05)], M["brass_old"], (x, y, H), 20)
-        m.tube([(x, y, H - .04), (x, y, z + .20)], .0045, M["brass_old"], sides=7)
-        m.lathe([(.014, .21), (.022, .20), (.024, .15), (.034, .135)], M["brass_old"], (x, y, z), 20)
-        turned(m, [(.034, .135), (.060, .125), (.120, .085), (.180, .025), (.192, .0), (.192, -.006), (.186, -.004)], M["enamel_green"], (x, y, z), 44)
-        turned(m, [(.186, -.004), (.174, .024), (.115, .080), (.055, .118), (.001, .125)], M["enamel_white"], (x, y, z), 44)
-        globe(m, (x, y, z + .030), .038, M["bulb_warm"])
+        oil_hanger(m, M, TABLE[0], y, H, H - 1.98, r=.19)
     m.to_object("Kitchen_Lamps", coll)
 
     m = Mesh(seed=752)
     e = Wall(m, M, (X1, 0, 0), (0, -1, 0))
-    fu.radiator(e, -WIN_E[1] + .02, -WIN_E[0] - .02, .82, .17, "radiator_white", .06, .08, .085, square=True)
+    fu.radiator(e, -WIN_E[1] + .02, -WIN_E[0] - .02, .82, .17, "radiator", .06, .08, .085, square=True)
     y = BEAMS[4] - .11                                                    # 梁に掛けて干した香草とにんにく
     for k, (x, L, mt) in enumerate(((8.10, .30, "herb"), (8.42, .26, "herb_dry"), (8.72, .32, "herb"), (11.55, .28, "herb_dry"), (11.86, .32, "herb"))):
         herbs(m, M, x, y, H - .10, L, k, mt)

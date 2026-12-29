@@ -998,7 +998,7 @@ def doors(I, coll, pane):
     L("Door_Balcony_West", "x", upstairs.LX0 - .04, *pl.D_BALCONY, F3, 2.15, 1, "a", (H2, H2), ROWS, 82)
     L("Door_Balcony_South", "y", upstairs.LY0 - .04, *pl.D_SOUTH, F3, 2.08, 1, "a", (H2, H2), ROWS, 78)
     L("Door_Porch", "y", BED_Y + .06, *pl.D_PORCH[:2], pl.D_PORCH[2], pl.D_PORCH[3] - pl.D_PORCH[2], -1, "a", ("wood_cab", "wood_cab"), None, 84, "glass")
-    L("Door_Linen", "y", pl.LINEN[1][1], *pl.D_JIB, FB, F2 + 2.22 - FB, -1, "b", ("wood_white", "wood_cor"), None, 90, "jib")
+    L("Door_Linen", "y", pl.LINEN[1][1], *pl.D_JIB, FB, F2 + 2.22 - FB, -1, "b", ("wood_drab", "wood_cor"), None, 90, "jib")
     for q in rooms.LEAVES:
         x_ = q["axis"] == "x"
         n = np.array([1.0, 0, 0] if x_ else [0, 1.0, 0]) * q["into"]            # 扉が開いていく向き

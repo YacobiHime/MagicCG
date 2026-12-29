@@ -11,6 +11,7 @@ import numpy as np
 
 from . import furniture as fu
 from . import house as hs
+from . import period as pd
 from . import plan as pl
 from . import props as pr
 from . import rooms
@@ -24,86 +25,100 @@ UNDER = .35                                                                     
 
 
 def study(M, coll):
-    """書斎：緑がかった灰色の壁に、本棚と大きな机。奥に屋根裏への階段"""
+    """書斎：黒い樫の羽目板と格天井に、くすんだ緑のダマスク。暖炉の前の袖椅子と、大きな机。奥に屋根裏への階段"""
     r = Room(M, coll, "Study", pl.STUDY, 1200)
-    W = "wood_lib"
+    W = r.pelmet = "wood_jac"
+    r.rose = None
     r.door(r.E, *pl.D_STUDY, W, 2.15)
     r.door(r.W, *pl.D_ATELIER, W, 2.05, .30)
     leaf("Door_Study", "x", r.x1, *pl.D_STUDY, r.z, 2.15, -1, "a", (W, "wood_hall2"), ROWS, 86)
-    leaf("Door_Atelier", "x", pl.ATELIER[0][1], *pl.D_ATELIER, r.z, 2.05, -1, "a", ("wood_white", W), FOUR, 86)
-    r.window(r.S, *pl.WIN_STUDY[0], W, 2, (.34, .68), drape="curtain_green")
-    r.window(r.N, *pl.WIN_REAR3[0], W, 2, (.5,), sill=.05)
-    r.finish("plaster_study", dict(h=.92, mat=W, pitch=.56), None, floor=boards(M, "wood_floor", r, "y", .15), trim=W, hole=pl.WELL3)
+    leaf("Door_Atelier", "x", pl.ATELIER[0][1], *pl.D_ATELIER, r.z, 2.05, -1, "a", ("wood_oak", W), FOUR, 86)
+    r.window(r.S, *pl.WIN_STUDY[0], W, 2, (.34, .68), drape="curtain_moss", lead=(.68, 1))
+    r.window(r.N, *pl.WIN_REAR3[0], W, 2, (.5,), sill=.05, lead=(0, 1))
+    dado = dict(h=1.10, mat=W, pitch=.42, tiers=2)
+    b = r.breast(r.W, 9.96, 11.80, .32, "paper_study", None, W, W, pd.mouth(1.54, 1.20), dado, 1.54)
+    r.finish("paper_study", dado, None, floor=boards(M, "floor_old", r, "y", .17), trim=W, papered=True, ceil="plaster_ceil", hole=pl.WELL3)
+    pd.overdoor(r.W.w, *r.W.span(*pl.D_ATELIER), 2.05, W, False)
     m = r.m
-    well(m, M, pl.WELL3, r.z + r.H, pl.FA, M["plaster_study"], W)
+    well(m, M, pl.WELL3, r.z + r.H, pl.FA, M["plaster_buff"], W)
     xa, n, t = pl.STAIR3
     pr.stair(m, M, (xa, r.y1 - .02, r.z), (-1, 0, 0), (0, -1, 0), n, (pl.FA - r.z) / n, t, .88, W, .88, string=W, top=.66)
     r.save("Stairs")
+    pd.coffer(r, 4, 4, W, "ceil_gilt", .16, .16, area=(r.x0, r.x1, r.y0, pl.WELL3[2] - .08))
+    r.save("Ceiling")
+    m = b.m = r.m
+    p = pd.hearth(b, 1.54, 1.20, W, "tile_bottle", slab="encaustic_brown")
+    pd.overmantel(b, 1.54, 1.20, 1.55, W, mirror="canvas_hall")
+    b.on()
+    pd.garniture(m, M, 0, -.15, 1.245, 1, 1.4)
+    m.world()
+    r.save("Fireplace")
+    r.glow(p, 7, None, "#FF8A3C")
     m = r.m
     w, e, s = r.W.w, r.E.w, r.S.w
-    pr.bookcase(w, 9.22, 12.2, 2.75, .34, W, 3, seed=21)
+    pr.bookcase(w, 9.18, 9.94, 2.75, .32, W, 1, seed=21)
     pr.bookcase(e, *r.E.span(7.05, 10.15), 2.75, .34, W, 3, seed=22)
     pr.bookcase(s, *r.S.span(-13.85, -11.75), 2.75, .34, W, 2, seed=23)
     r.save("Bookcases")
     m = r.m
-    fu.place(m, -11.15, 9.10, 90, r.z)
-    pr.desk(m, M, 1.85, .92, .77, W)
-    pr.table_lamp(m, M, -.62, .02, .77)
+    fu.place(m, -11.00, 9.00, 90, r.z)
+    pr.desk(m, M, 1.85, .92, .77, W, "leather_green")
+    r.oil(m, -.62, .02, .77, .50, shade="oil_shade_green", dome=True)
     pr.papers(m, M, .05, .10, .772, 6, 31)
     pr.inkwell(m, M, .42, -.12, .772)
     pr.pile(m, M, .70, .05, .77, 5, 32, 15)
     pr.pile(m, M, -.25, -.26, .77, 2, 33, 70)
-    fu.place(m, -11.15, 8.12, -90 + 180, r.z)
-    pr.dining_chair(m, M, W, "leather", True)
+    fu.place(m, -11.00, 8.02, 90, r.z)
+    pr.dining_chair(m, M, W, "leather_red", True)
     r.put(m, "Desk")
     m = r.mesh(2)
-    fu.place(m, -12.95, 7.95, 50, r.z)
-    pr.club_chair(m, M)
+    for y, f in ((9.62, 140), (11.70, 214)):
+        fu.place(m, -12.35, y, f, r.z)
+        pd.wing_chair(m, M, "leather_red", W)
     fu.place(m, -9.95, 11.35, -150, r.z)
     pr.globe_stand(m, M)
-    fu.place(m, -12.95, 10.85, 0, r.z)
+    fu.place(m, -12.95, 7.95, 0, r.z)
     pr.pile(m, M, -.25, .1, 0, 6, 41, 12)
     pr.pile(m, M, .05, .05, 0, 4, 42, -20)
-    fu.place(m, -13.70, 7.52, -20, r.z)
-    fu.floor_lamp(m, M, 1.60, .15, "brass_old")
+    fu.place(m, -13.68, 7.45, 0, r.z)
+    fu.console(m, M, .42, .42, .74, W)
+    r.oil(m, 0, 0, .74, .46)
     r.put(m, "Chairs")
     m = r.mesh(3)
     w.m = e.m = m
-    w.picture(7.1, 7.9, 1.35, 1.95, "wood_black", "canvas_map", .035)
-    e.picture(*r.E.span(11.6, 12.25), 1.45, 2.15, "gilt", "canvas_birch", .05)
+    e.picture(*r.E.span(11.6, 12.25), 1.45, 2.15, "gilt", "canvas_gent", .06)
     r.put(m, "Pictures")
-    r.rug(-12.75, -9.55, 7.65, 10.55, "rug_lib", True)
-    r.lamps([("globe", -11.2, 9.3, .95)], 42)
-    r.glow((-11.15 + .62, 9.08, r.z + 1.03), 5, "Desk")
-    r.fill(16)
+    r.rug(-12.85, -9.45, 7.75, 10.35, "rug_lib", True)
+    r.lamps([("gas5", -11.4, 9.55, 1.0)], 100)
+    r.fill(34)
 
 
 def atelier(M, coll):
-    """画室：左の棟の3階。三方に窓のある明るい部屋で、奥は一段高い小上がり（下が2階の廊下）"""
+    """画室：左の棟の3階。三方に窓のある、梁の太い部屋。壁いっぱいに額を掛け、鋳物のストーブを置く。奥は一段高い小上がり（下が2階の廊下）"""
     r = Room(M, coll, "Atelier", pl.ATELIER, 1220)
-    W = "wood_white"
+    W, B = "wood_oak", "wood_jac"
     yd, zd = pl.DAIS
     r.door(r.E, *pl.D_ATELIER, W, 2.05, .30)
     for q in pl.WIN_WING3:
-        r.window(r.S, *q, W, 2, (.34, .68), light=.5)
+        r.window(r.S, *q, W, 2, (.34, .68), light=.5, lead=(.68, 1))
     for q in pl.WIN_WEST3:
-        r.window(r.W, *q, W, 2, (.34, .68), light=.35)
+        r.window(r.W, *q, W, 2, (.34, .68), light=.35, lead=(.68, 1))
     for q in pl.WIN_NORTH3:
         r.window(r.N, *q, W, 2, (.5,), light=.5)
     h = zd - r.z
     for sd in (r.W, r.E):                                                        # 小上がりの下には壁を作らない
         sd.doors.append((*sd.span(yd, r.y1), -.1, h - .02))
     r.N.doors.append((*r.N.span(r.x0, r.x1), -.1, h - .02))
-    r.finish("plaster_kit", None, None, W, floor=lambda m: planks(m, M["wood_attic"], r.x0, r.x1, r.y0, yd, r.z, "y", .16), trim=W, ceil="plaster")
+    r.finish("plaster_olive", dict(h=.92, mat=W, pitch=.46), None, W, floor=lambda m: planks(m, M["floor_scrub"], r.x0, r.x1, r.y0, yd, r.z, "y", .18), trim=W, ceil="boards_dark")
+    pd.beams(r, 8, "x", B, .24, .19)
+    r.save("Beams")
     m = r.m
-    for y in np.arange(r.y0 + .75, r.y1, 1.45):                                  # 梁
-        m.box((r.x0, y - .08, r.z + r.H - .22), (r.x1, y + .08, r.z + r.H - .001), M["wood_attic"], m.jitter(.1), .012)
-    planks(m, M["wood_attic"], r.x0, r.x1, yd - .03, r.y1, zd, "x", .15)
-    m.box((r.x0, yd - .03, r.z), (r.x1, yd, zd - .012), M["wood_attic_boards"], .9)
-    m.box((r.x0, yd - .055, zd - .10), (r.x1, yd - .028, zd + .004), M["wood_attic"], None, .006)
+    planks(m, M["floor_scrub"], r.x0, r.x1, yd - .03, r.y1, zd, "x", .17)
+    m.box((r.x0, yd - .03, r.z), (r.x1, yd, zd - .012), M[B], .9)
+    m.box((r.x0, yd - .055, zd - .10), (r.x1, yd - .028, zd + .004), M[W], None, .006)
     n, w_, t = 6, 1.10, .26
     xa = r.x1 - .12
-    pr.stair(m, M, (xa, yd - .03 - (n - 1) * t, r.z), (0, 1, 0), (-1, 0, 0), n, h / n, t, w_, "wood_attic", w_, string="wood_attic", top=.98)
+    pr.stair(m, M, (xa, yd - .03 - (n - 1) * t, r.z), (0, 1, 0), (-1, 0, 0), n, h / n, t, w_, W, w_, string=W, top=.98)
     guard(m, M, (xa - w_ - .06, yd + .02), (r.x0 + .05, yd + .02), zd)
     r.save("Dais")
     m = r.m
@@ -112,12 +127,11 @@ def atelier(M, coll):
     fu.place(m, -16.35, 5.15, -120, r.z)
     pr.easel(m, M, 1.75, "canvas_birch", .50, .68, .80)
     fu.place(m, -16.55, 6.25, 130, r.z)
-    pr.stool(m, M, .17, .52)
+    pr.stool(m, M, .17, .52, W)
     r.save("Easels")
     m = r.m
     pr.canvases(r.E.w, -10.6, 5, 2)
     pr.canvases(r.E.w, -6.3, 4, 5)
-    pr.canvases(r.W.w, 10.95, 3, 9)
     fu.place(m, -18.55, 7.75, 0, r.z)                                            # 絵の具の台
     kitchen_table(m, M, 1.5, .62, .80)
     g = np.random.default_rng(8)
@@ -139,25 +153,38 @@ def atelier(M, coll):
         d = np.array([math.cos(q) * .22, math.sin(q) * .22, 1])
         m.tube([p, p + d * l], .0035, M["wood_oak"], sides=5)
         m.tube([p + d * l, p + d * (l + .03)], [.006, .002], M["leather"], sides=6)
-    for x, y, h_ in ((-15.15, 10.9, 1.02),):                                      # 胸像の台
-        fu.place(m, x, y, 200, r.z)
-        m.box((-.16, -.16, 0), (.16, .16, h_), M["wood_white"], None, .006)
-        pr.bust(m, M, h_)
+    fu.place(m, -15.15, 10.9, 200, r.z)                                          # 胸像の台
+    m.box((-.20, -.20, 0), (.20, .20, .10), M[B], None, .010)
+    m.lathe([(.15, .10), (.16, .13), (.125, .17), (.115, .82), (.15, .88), (.17, .94)], M[B], seg=24)
+    m.box((-.18, -.18, .94), (.18, .18, 1.0), M[B], None, .010)
+    pr.bust(m, M, 1.0)
+    fu.place(m, -18.52, 11.05, 0, r.z)
+    pd.stove(m, M, 0, 0, 0, r.H)
+    m.box((-.40, -.45, 0), (.40, .40, .012), M["tile_brick"])                    # ストーブの下の敷石
     r.save("Tools")
     m = r.m
-    fu.place(m, -17.25, 10.45, -60, r.z)                                         # モデルの椅子と衝立
-    fu.rococo_seat(m, M, .86, .80, mat="velvet_red")
-    fu.place(m, -17.75, 12.15, -60, r.z)
-    pr.screen(m, M, 3, .62, 1.75, "wood_oak", "paper_guest", 26)
+    fu.place(m, -17.05, 10.35, -60, r.z)                                         # モデルの椅子と衝立
+    fu.rococo_seat(m, M, .86, .80, mat="velvet_red", wood="wood_maho")
+    fu.place(m, -17.35, 12.15, -60, r.z)
+    pr.screen(m, M, 3, .62, 1.75, B, "tapestry", 26)
     fu.place(m, -17.6, 14.65, 90, zd)                                            # 小上がりの寝椅子
-    pr.bed(m, M, .82, 1.85, "wood_oak", "quilt_blue", .72, .60, .46, seed=9)
+    pr.bed(m, M, .82, 1.85, W, "quilt_blue", .72, .60, .46, seed=9)
     fu.place(m, -15.3, 14.95, -90, zd)
     fu.round_table(m, M, .30, .58)
     m.world()
     r.save("Furniture")
+    m = r.m
+    e, s = r.E.w, r.S.w
+    P = (("moor", .05, 0, 1.0, .66), ("herb", .78, 0, .42, .58), ("coast", .08, .80, .62, .44), ("lady", .82, .72, .50, .66), ("birch", 1.42, .06, .60, .84), ("hall", 1.42, 1.04, .72, .46))
+    for y, k in ((12.02, 0), (7.72, 1)):                                          # 壁いっぱいの額
+        for j, (c, u, v, a, b) in enumerate(P):
+            c = c if not k else ("lake", "herb2", "cut", "gent", "woman", "map")[j]
+            e.picture(-y + u, -y + u + a, 1.40 + v, 1.40 + v + b, ("gilt", "wood_carved", "wood_black", "gilt", "wood_carved", "gilt")[(j + k) % 6], "canvas_" + c, .055)
+    s.picture(16.52, 17.08, 1.45, 2.15, "gilt", "canvas_woman", .06)
+    r.save("Pictures")
     r.rug(-18.2, -15.6, 9.4, 11.6, "rug_hall", True)
-    r.lamps([("shade", -16.8, 6.4, .95), ("shade", -16.8, 10.4, .95), ("shade", -16.8, 14.5, .60)], 32)
-    r.fill(16, (3.0, 7.0))
+    r.lamps([("oil", -16.8, 6.4, 1.15), ("oil", -16.8, 10.4, 1.15), ("oil", -16.8, 14.5, .75)], 32)
+    r.fill(15, (3.0, 7.0))
 
 
 def attic(M, coll):
@@ -300,41 +327,44 @@ def attic(M, coll):
     pr.canvases(r.N.w, -4.2, 5, 6, ("canvas_coast", "canvas_map", "canvas_birch", "canvas_lake"))
     r.save("Canvases")
     r.H = 2.24
-    r.lamps([("shade", -11.4, 10.7, .30), ("shade", -7.9, 10.7, .30), ("shade", cc, 6.6, .25)], 46)
+    r.lamps([("lantern", -11.4, 10.7, .42), ("lantern", -7.9, 10.7, .42), ("lantern", cc, 6.6, .42)], 40)
     r.glow((-2.9, 10.6, z + 2.0), 8)
 
 
 def tower(M, coll):
-    """塔の部屋：四方に窓のある、星と遠くの景色を見る部屋"""
+    """塔の部屋：四方に鉛の桟の窓がある、星を見る部屋。藍色の天井に、金で黄道の星座を描く"""
     r = Room(M, coll, "Tower", pl.TOWER_ROOM, 1260)
-    W = "wood_blue"
+    W = "wood_jac"
     x0, x1, y0, y1 = pl.TOWER
     a, b, c, d = pl.WIN_TOWER
     for s, p, q in ((r.S, x0 + a, x0 + b), (r.E, y0 + a, y0 + b), (r.N, x1 - b, x1 - a), (r.W, y1 - b, y1 - a)):
-        r.window(s, p, q, c, d, W, 2, (.5,), light=.6, sill=.12)
+        r.window(s, p, q, c, d, W, 2, (.5,), light=.6, sill=.12, lead=(.5, 1))
     r.floor_hole = pl.WELL_T
-    r.finish("plaster_kit", dict(h=.80, mat=W, pitch=.48), None, W, floor=boards(M, "wood_oak", r, "y", .12), trim=W, ceil="wood_attic_boards")
-    m = r.m
+    r.finish("plaster_olive", dict(h=.86, mat=W, pitch=.40, tiers=2), pd.LOW, W, floor=boards(M, "floor_old", r, "y", .15), trim=W, ceil=None)
+    m, q = r.m, pd.lid(r)
+    q.quad(r.x0, r.x1, -r.y1, -r.y0, "zodiac", 0, uv="unit")
     hx, hy = pl.WELL_T[1] + .02, pl.WELL_T[3] + .02
     guard(m, M, (hx, r.y0 + .04), (hx, hy), r.z)
     guard(m, M, (pl.SPIRAL[0] - .04, hy), (r.x0 + .04, hy), r.z)
-    for y in np.arange(r.y0 + .35, r.y1, .72):
-        m.box((r.x0, y - .05, r.z + r.H - .13), (r.x1, y + .05, r.z + r.H - .001), M[W], m.jitter(.08), .010)
     r.save("Railing")
     m = r.m
     fu.place(m, -3.10, 9.35, 0, r.z)
     pr.telescope(m, M, 1.12, 1.1, 28)
-    fu.place(m, -2.82, 10.98, 180, r.z)
-    fu.console(m, M, .55, .42, .72, W)
-    pr.pile(m, M, .05, 0, .72, 3, 51)
-    pr.lantern(m, M, -.16, 0, .72)
-    fu.place(m, -3.55, 10.95, 90, r.z)
-    pr.stool(m, M, .17, .46)
+    fu.place(m, -2.84, 10.30, 180, r.z)
+    fu.console(m, M, .62, .44, .74, W)
+    pr.pile(m, M, .16, .06, .74, 3, 51)
+    r.oil(m, -.18, .06, .74, .42, 4)
+    pr.papers(m, M, .10, -.10, .742, 2, 8)
+    fu.place(m, -2.92, 10.95, 180, r.z)
+    pd.armillary(m, M)
+    fu.place(m, -3.55, 10.35, 90, r.z)
+    pr.stool(m, M, .17, .46, W, "velvet_moss", 4)
     m.world()
     pr.bookcase(r.N.w, -5.35, -4.78, 1.5, .24, W, 1, base=0, seed=61, cornice=False, n=4)
     fu.octagon(r.E.w, -8.88, 1.72, .28, "brass_old", "canvas_stars")
     r.save("Furniture")
-    r.lamps([("globe", -3.5, 9.9, .55)], 14)
+    r.lamps([("lantern", -3.45, 9.65, .62)], 14)
+    r.fill(2)
 
 
 def balcony(M, coll):

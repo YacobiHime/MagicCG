@@ -55,7 +55,7 @@ VIEWS = {
     "kitchen_door": ((18.9, 14.9, .45), 103.0, 1000, 560),
     "sunroom": ((13.0, 9.9, 1.55), 222.0, 850, 500),
     "dining": ((-4.50, 11.79, 1.55), 152.0, 800, 470),
-    "library": ((-11.60, 7.15, 1.55), 345.0, 800, 470),
+    "library": ((-9.25, 7.35, 1.55), 38.0, 800, 480),
     "music": ((-17.42, 10.25, 1.55), 207.0, 800, 480),
     "washroom": ((-17.42, 12.86, 1.55), 252.0, 760, 520),
     "back_passage": ((-18.60, 15.05, 1.50), 265.0, 900, 500),
@@ -67,9 +67,9 @@ VIEWS = {
     "linen": ((6.72, 8.37, FB + 1.55), 32.0, 760, 480),
     "sewing": ((7.02, 6.20, pl.SEWING[2] + 1.50), 122.0, 760, 480),
     "link": ((14.62, 14.72, F2 + 1.50), 168.0, 760, 500),
-    "master": ((18.50, 10.25, FB + 1.55), 118.0, 780, 480),
+    "master": ((14.10, 5.20, FB + 1.55), 318.0, 780, 480),
     "porch": ((12.65, 3.90, 4.12 + 1.50), 49.0, 760, 500),
-    "study": ((-12.90, 11.02, F3 + 1.60), 252.0, 780, 480),
+    "study": ((-9.25, 7.25, F3 + 1.60), 42.0, 780, 480),
     "atelier": ((-15.0, 4.40, F3 + 1.60), 22.0, 780, 480),
     "attic": ((-5.20, 4.75, pl.FA + 1.55), 358.0, 760, 480),
     "tower": ((-2.85, 10.95, pl.FT + 1.55), 119.0, 720, 520),
@@ -259,10 +259,15 @@ def lights(L, woods):
     # イメージ画像のない部屋（west1.py など）：窓ぎわの光と、灯
     for name, p, to, size, power, color in rooms.LIGHTS:
         P(L, "Fill_" + name, p, to, size, power, color, 160)
+    lit = {}                                                # 部屋ごとに、灯の光と、その光を当てない器具
     for name, p, power, color, lamp in rooms.BULBS:
         ob = interior.bulb(L, name, p, power, color, .05, False)
         if lamp:
-            interior.spare(ob, lamp)
+            a = lit.setdefault(name.rsplit("_", 2)[0], ([], set()))
+            a[0].append(ob)
+            a[1].add(lamp)
+    for obs, lamps in lit.values():
+        interior.spare(obs, *sorted(lamps))
     x, y, z = house.PORCH_LAMP
     interior.spare(interior.bulb(L, "Lamp_Kitchen_Door", (x, y, z + .20), 45, "#FFDDB0", .06, False), "House_Porch_Lamp")
     # リビング・サンルーム
@@ -270,11 +275,11 @@ def lights(L, woods):
         P(L, "Fill_Living_%d" % i, (x, living.Y0 + .42, 1.7), (x, 8, .9), (1.3, 1.8), 46, "#FFF8EE", 170)
     # 台所。北と東の窓から入る空の光と、つり下げた灯
     a, b, z0, z1 = kitchen.WIN_N
-    ob = P(L, "Fill_Kitchen_North", ((a + b) / 2, kitchen.Y1 - .12, (z0 + z1) / 2), ((a + b) / 2, 10.0, .7), (b - a - .1, z1 - z0 - .1), 150, "#F4F6FF", 170)
+    ob = P(L, "Fill_Kitchen_North", ((a + b) / 2, kitchen.Y1 - .12, (z0 + z1) / 2), ((a + b) / 2, 10.0, .7), (b - a - .1, z1 - z0 - .1), 125, "#F4F6FF", 170)
     interior.spare(ob, "House_Walls")                      # 東の窓から外へ抜けた光が、外壁に当たらないように
     a, b, z0, z1 = kitchen.WIN_E
-    P(L, "Fill_Kitchen_East", (kitchen.X1 - .12, (a + b) / 2, (z0 + z1) / 2), (9.0, 11.6, .6), (b - a, z1 - z0), 45, "#FFF6E8", 170)
-    P(L, "Fill_Kitchen_Ceiling", (9.8, 11.4, 2.2), (9.8, 11.4, 3.2), (3.0, 4.5), 26, "#FFF8EE", 170)
+    P(L, "Fill_Kitchen_East", (kitchen.X1 - .12, (a + b) / 2, (z0 + z1) / 2), (9.0, 11.6, .6), (b - a, z1 - z0), 36, "#FFF6E8", 170)
+    P(L, "Fill_Kitchen_Ceiling", (9.8, 11.4, 2.2), (9.8, 11.4, 3.2), (3.0, 4.5), 16, "#FFEED6", 170)
     for i, y in enumerate(kitchen.LAMPS):
         interior.spare(interior.bulb(L, "Lamp_Kitchen_%d" % i, (kitchen.TABLE[0], y, 1.93), 14, "#FFDDB0", .05, False), "Kitchen_Lamps")
     x, y = living.at(4.30, 2.05)

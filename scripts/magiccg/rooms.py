@@ -11,11 +11,12 @@ import math
 import numpy as np
 
 from . import furniture as fu
+from . import period as pd
 from .hall import rug as lay_rug
 from .hall import tiles
 from .interior_mats import grain_uv, worn_edges
 from .kit import Mesh, unit
-from .kitchen import glazed, turned
+from .kitchen import glazed
 from .parts import Wall, bowl_lamp, curtain, globe, sweep
 from .upstairs import herringbone
 
@@ -81,6 +82,17 @@ def checker(m, M, x0, x1, y0, y1, z, mats=("tile_white", "tile_black"), s=.30):
     """市松のタイル"""
     for k, mat in enumerate(mats):
         tiles(m, M[mat], x0, x1, y0, y1, s, s, x0, y0, lambda i, j: m.jitter(.07, .02) if (i + j) % 2 == k else None, z=z, gap=.004)
+
+
+def encaustic(m, M, x0, x1, y0, y1, z, mat="encaustic_red", edge=("tile_oxblood", "tile_cream", "tile_black"), s=.2):
+    """象嵌タイルの床。壁ぎわは、色の帯で縁どる。中の柄は、八角の1枚が欠けないように寸法を合わせる"""
+    w = (.10, .025, .05)
+    for b, k in zip(w, edge):
+        for q in split(x0, x1, y0, y1, (x0 + b, x1 - b, y0 + b, y1 - b)):
+            m.poly([(q[0], q[2], z), (q[1], q[2], z), (q[1], q[3], z), (q[0], q[3], z)], M[k], m.jitter(.05))
+        x0, x1, y0, y1 = x0 + b, x1 - b, y0 + b, y1 - b
+    u, v = round((x1 - x0) / s) * s, round((y1 - y0) / s) * s
+    m.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], M[mat], uv=np.array([[(0, 0), (u, 0), (u, v), (0, v)]], float))
 
 
 def paper(w, x0, x1, z0, z1, mat, holes=(), d=.0):
@@ -156,12 +168,14 @@ class Room:
         (self.x0, self.x1), (self.y0, self.y1), self.z, self.H = plan
         self.M, self.coll, self.name = M, coll, name
         self.poly = [np.array(p, float) for p in (poly or [(self.x0, self.y0), (self.x1, self.y0), (self.x1, self.y1), (self.x0, self.y1)])]
-        self.m = Mesh(seed=seed)
+        self.m, self.small = Mesh(seed=seed), Mesh(seed=seed + 7)          # small=壁の灯と卓上の灯。fill() で1つの部品にまとめる
         self.sides = [Side(self.m, M, p, q, self.z) for p, q in zip(self.poly, self.poly[1:] + self.poly[:1])]
         if poly is None:
             self.S, self.E, self.N, self.W = self.sides
         self.seed, self.floor_hole = seed, None
         self.mid = np.mean(self.poly, 0)
+        self.rose = "plaster_ceil"                                # 灯をつる円花の材質。格天井や梁の部屋では None
+        self.pelmet = None                                       # 窓の上の飾り箱の木。None なら、真鍮の棒だけ
 
     # ---- 開口 ----
     def door(self, side, a, b, mat, h=2.05, depth=.10, w=.11, z=None, d=.035, top=None):
@@ -174,8 +188,9 @@ class Room:
         q.reveal(a, b, z0, z0 + (top or h), depth, mat, bottom=False)
         q.rect(a, b, z0 - .02, z0 + .006, -depth, 0, self.M[mat], .75)
 
-    def window(self, side, a, b, z0, z1, mat, cols=2, rows=(.36, .70), depth=.20, case=.10, light=1.0, sill=.09, split=1, drape=None, meet=False):
-        """窓：見込み・ガラス・格子・額縁・窓台。a, b は世界の座標、z0, z1 は 1階の床からの高さ。split=縦に分ける枚数、light=窓ぎわの光の強さ"""
+    def window(self, side, a, b, z0, z1, mat, cols=2, rows=(.36, .70), depth=.20, case=.10, light=1.0, sill=.09, split=1, drape=None, lead=None):
+        """窓：見込み・ガラス・格子・額縁・窓台。a, b は世界の座標、z0, z1 は 1階の床からの高さ。split=縦に分ける枚数、
+        light=窓ぎわの光の強さ、lead=鉛の桟の色ガラスを入れる高さの範囲（窓の高さに対する割合。(.70, 1) で上の段だけ）"""
         a, b = side.span(a, b)
         c, e = z0 - self.z, z1 - self.z
         side.wins.append((a, b, c, e))
@@ -191,6 +206,10 @@ class Room:
                 q.rect(p - .045, p + .045, c, e, -depth, .012, mat, None, .008)
             o = (.045 if i else 0), (.045 if i < split - 1 else 0)
             q.sash(p + o[0], p + L - o[1], c, e, cols, list(rows), mat, .024, .055, -depth + .10, .045)
+            if lead:
+                u0, u1 = p + o[0] + .055, p + L - o[1] - .055
+                f = lambda k: c + .055 + (e - c - .11) * k
+                pd.leaded(q, u0, u1, f(lead[0]) + (.012 if lead[0] else 0), f(lead[1]), -depth + .045, seed=self.seed + len(side.wins) * 3 + i, s=(u1 - u0) / round((u1 - u0) / .105))
         if light:
             A = (b - a) * (e - c)
             n = -np.cross(q.up, q.r)
@@ -206,6 +225,8 @@ class Room:
         p0, p1, mid = q.at(a - over, 0, out), q.at(b + over, 0, out), q.at((a + b) / 2, 0, out)
         z = np.array([0, 0, 1.0])
         up = zt - self.z + .01
+        if self.pelmet:                                           # 木の箱の内側に掛ける
+            pd.pelmet(q, a - over - .05, b + over + .05, up - .085, self.pelmet, mat, out + .075, min(.40, .16 * (b - a + .5)))
         A, B = q.at(a - over - .05, up, out), q.at(b + over + .05, up, out)
         m.tube([A, B], .014, M["brass_old"], sides=8)
         for p in (A, B):
@@ -224,8 +245,9 @@ class Room:
 
     # ---- 仕上げ ----
     def finish(self, wall, dado=None, crown=None, base="wood_dark", top=None, floor=None, papered=False, ceil="plaster", trim="wood_dark", rail=0.0,
-               hole=None, slope=None, niches=()):
+               hole=None, slope=None, niches=(), frieze=None):
         """壁・腰壁・幅木・回り縁・天井。dado=dict(h, mat, pitch, field, rail)、floor=関数(m) で床、rail=長押の高さ、
+        dado に tiers=段数 を足すと、小さな鏡板を積んだ高い羽目板になる。frieze=(材質, 下端の高さ) で、絵を掛ける長押から上を別の紙にする。
         hole=天井の穴、slope=[(y, 高さ), ...] で y の向きに折れる斜めの天井、niches=斜めの天井に開ける屋根窓の穴 (x0, x1, y0, y1)"""
         m, M = self.m, self.M
         for s in self.sides:
@@ -237,22 +259,28 @@ class Room:
                     P = [(s.a, float(np.interp(q.o[1], *np.array(slope).T)))] * 2
                     P[1] = (s.b, P[0][1])
                 under(q, s.a, s.b, P, wall, h, papered)
-            elif papered:
-                q.fill(s.a, s.b, 0, self.H, self.M["plaster_kit"], h, -.004)
-                paper(q, s.a, s.b, (dado["h"] - .05) if dado else 0, self.H, wall, h)
+            elif papered or frieze:
+                q.fill(s.a, s.b, 0, self.H, self.M["plaster_buff"], h, -.004)
+                paper(q, s.a, s.b, (dado["h"] - .05) if dado else 0, frieze[1] if frieze else self.H, wall, h)
+                if frieze:
+                    paper(q, s.a, s.b, frieze[1], self.H, frieze[0], h)
+                    for a, b in s.free(frieze[1], .115) if any(o[3] + .13 > frieze[1] for o in h) else [(s.a, s.b)]:
+                        q.strip(a, b, frieze[1] - .012, [(0, 0), (.016, .008), (.030, .020), (.030, .034), (.014, .044), (0, .048)], trim)
             else:
                 q.fill(s.a, s.b, 0, self.H, wall, h)
             tiled = dado and dado.get("tile")
             if tiled:                                             # タイルの腰壁。帯と笠木を付ける
                 t, hh = dado["tile"], dado["h"]
                 hs = [(o[0] - .115, o[1] + .115, o[2] - (.055 if o[2] > .01 else 1), 9) for o in h]
-                glazed(q, s.a, s.b, 0, hh - .10, t, holes=hs)
-                glazed(q, s.a, s.b, hh - .10, hh, dado["band"], .10, .10, hs, bond=False)
+                glazed(q, s.a, s.b, 0, hh - .10, t, .152, .152, hs, bond=False)
+                glazed(q, s.a, s.b, hh - .10, hh, dado["band"], .152, .10, hs, bond=False)
                 for a, b in s.free(hh, .115):
                     q.strip(a, b, hh, [(.012, 0), (.034, .006), (.034, .020), (.012, .036), (0, .04)], trim)
             for a, b in s.free(dado["h"] if dado and not tiled else .14):
                 if tiled:
                     q.strip(a, b, 0, [(.030, 0), (.030, .10), (.022, .115), (.012, .12)], base)
+                elif dado and dado.get("tiers"):
+                    pd.panelled(q, a, b, dado["h"], dado["mat"], dado.get("pitch", .44), dado["tiers"], field=dado.get("field"), frieze=dado.get("flutes", True))
                 elif dado:
                     q.wainscot(a, b, dado["h"], max(1, round((b - a) / dado.get("pitch", .6))), dado["mat"], d=.028, base=.15, cap=.05, field=dado.get("field"), rail=dado.get("rail", 0))
                 else:
@@ -306,8 +334,9 @@ class Room:
         return Mesh(seed=self.seed + 40 + k)
 
     # ---- 灯り ----
-    def lamps(self, items, power=30, color="#FFDDB0"):
-        """つり下げた灯。items=[(種類, x, y, 天井からの下がり), ...]。種類は "bowl"（ガラスの鉢）, "shade"（琺瑯の笠）, "globe"（丸い灯）"""
+    def lamps(self, items, power=30, color="#FFC98E"):
+        """つり下げた灯。items=[(種類, x, y, 天井からの下がり), ...]。種類は "bowl"（ガラスの鉢）, "gas2"〜"gas6"（真鍮のガス灯。数は腕の本数）,
+        "oil"（鎖で吊った石油ランプ）, "lantern"（六角の角灯）"""
         m, M = self.mesh(30), self.M
         zc = self.z + self.H
         for kind, x, y, drop in items:
@@ -315,20 +344,12 @@ class Room:
             if kind == "bowl":
                 bowl_lamp(m, M, x, y, zc, drop, .19, "brass_old")
                 p = (x, y, z + .06)
+            elif kind == "oil":
+                p = pd.oil_hanger(m, M, x, y, zc, drop)
+            elif kind == "lantern":
+                p = pd.lantern(m, M, x, y, zc, drop)
             else:
-                m.lathe([(.055, 0), (.055, -.012), (.022, -.035), (.008, -.05)], M["brass_old"], (x, y, zc), 20)
-                if kind == "globe":
-                    m.tube([(x, y, zc - .04), (x, y, z + .13)], .009, M["brass_old"], sides=8)
-                    m.lathe([(.012, .17), (.05, .15), (.055, .12), (.045, .10)], M["brass_old"], (x, y, z), 20)
-                    globe(m, (x, y, z), .125, M["globe"], 28)
-                    p = (x, y, z - .02)
-                else:
-                    m.tube([(x, y, zc - .04), (x, y, z + .20)], .0045, M["brass_old"], sides=7)
-                    m.lathe([(.014, .21), (.022, .20), (.024, .15), (.034, .135)], M["brass_old"], (x, y, z), 20)
-                    turned(m, [(.034, .135), (.060, .125), (.120, .085), (.180, .025), (.192, .0), (.192, -.006), (.186, -.004)], M["enamel_green"], (x, y, z), 40)
-                    turned(m, [(.186, -.004), (.174, .024), (.115, .080), (.055, .118), (.001, .125)], M["enamel_white"], (x, y, z), 40)
-                    globe(m, (x, y, z + .030), .038, M["bulb_warm"])
-                    p = (x, y, z - .03)
+                p = pd.gasolier(m, M, x, y, zc, drop, int(kind[3:]), .20 + .035 * int(kind[3:]), plaster=self.rose)
             BULBS.append(("%s_Lamp_%d" % (self.name, len(BULBS)), p, power, color, "%s_Lamps" % self.name))
         self.put(m, "Lamps")
 
@@ -336,7 +357,7 @@ class Room:
         m = self.mesh(31)
         fu.chandelier(m, self.M, x, y, self.z + self.H, drop, **k)
         self.put(m, "Chandelier")
-        BULBS.append(("%s_Lamp_%d" % (self.name, len(BULBS)), (x, y, self.z + self.H - drop - .02), power, "#FFDDB0", "%s_Chandelier" % self.name))
+        BULBS.append(("%s_Lamp_%d" % (self.name, len(BULBS)), (x, y, self.z + self.H - drop - .02), power, "#FFC98E", "%s_Chandelier" % self.name))
 
     def rug(self, x0, x1, y0, y1, mat, turn=False):
         """絨毯。turn=True で柄の長い向きを x にする"""
@@ -348,29 +369,55 @@ class Room:
             m.add([(x0, y0, z + t), (x1, y0, z + t), (x1, y1, z + t), (x0, y1, z + t)], [(0, 1, 2, 3)], self.M[mat], uv=np.array([[(0, 1), (0, 0), (1, 0), (1, 1)]], float))
         self.put(m, "Rug_%s" % mat)
 
-    def breast(self, side, a, b, d, mat, crown=None, trim="wood_dark", base="wood_dark"):
-        """煙突の出っ張り。正面の壁（x の中心が 0）を返す"""
+    def breast(self, side, a, b, d, mat, crown=None, trim="wood_dark", base="wood_dark", hole=None, dado=None, gap=0.0, frieze=None):
+        """煙突の出っ張り。正面の壁（x の中心が 0）を返す。hole=焚き口の穴（period.mouth）、gap=暖炉の幅（その両脇にだけ腰羽目 dado を張る）"""
         a, b = side.span(a, b)
         q, H = side.w, self.H
         f = Wall(self.m, self.M, q.at((a + b) / 2, 0, d), q.r, q.up)
         h = (b - a) / 2
         n = -np.cross(q.up, q.r)
         sl, sr = Wall(self.m, self.M, q.at(a, 0, 0), n, q.up), Wall(self.m, self.M, q.at(b, 0, d), -n, q.up)
-        for w, x0, x1 in ((f, -h, h), (sl, 0, d), (sr, 0, d)):
-            w.fill(x0, x1, 0, H, self.M["plaster_kit"], (), -.004)
-            paper(w, x0, x1, 0, H, mat)
-        for w, x0, x1 in ((sl, 0, d), (sr, 0, d)):
-            w.strip(x0, x1, 0, BASE, base)
+        for w, x0, x1, k in ((f, -h, h, [hole] if hole else ()), (sl, 0, d, ()), (sr, 0, d, ())):
+            w.fill(x0, x1, 0, H, self.M["plaster_buff"], k, -.004)
+            paper(w, x0, x1, 0, frieze[1] if frieze else H, mat, k)
+            if frieze:
+                paper(w, x0, x1, frieze[1], H, frieze[0])
+                w.strip(x0, x1, frieze[1] - .012, [(0, 0), (.016, .008), (.030, .020), (.030, .034), (.014, .044), (0, .048)], trim)
+            for u, v in ((x0, -gap / 2), (gap / 2, x1)) if w is f else ((x0, x1),):
+                if dado and v - u > .03:
+                    if dado.get("tiers"):
+                        pd.panelled(w, u, v, dado["h"], dado["mat"], dado.get("pitch", .44), dado["tiers"], field=dado.get("field"), frieze=dado.get("flutes", True))
+                    else:
+                        w.wainscot(u, v, dado["h"], max(1, round((v - u) / dado.get("pitch", .6))), dado["mat"], d=.028, base=.15, cap=.05, field=dado.get("field"), rail=dado.get("rail", 0))
+                elif w is not f:
+                    w.strip(u, v, 0, BASE, base)
         if crown:
             sweep(self.m, [q.at(b, H, 0), q.at(b, H, d), q.at(a, H, d), q.at(a, H, 0)][::-1], [(o, z) for o, z in crown], self.M[trim])
         return f
 
-    def glow(self, p, power, target=None, color="#FFDDB0"):
+    def glow(self, p, power, target=None, color="#FFC488"):
         """置いた灯の光。target=光を当てず影も落とさせない部品（灯そのもの）"""
         BULBS.append(("%s_Glow_%d" % (self.name, len(BULBS)), tuple(float(v) for v in p), power, color, target and "%s_%s" % (self.name, target)))
 
-    def fill(self, power, size=None, color="#FFF8EE"):
-        """部屋全体を少し起こす、天井への照り返し"""
+    def bracket(self, w, x, z, arms=1, power=5, **k):
+        """ガスの壁灯"""
+        self.glow(pd.gas_bracket(Wall(self.small, self.M, w.o, w.r, w.up), x, z, arms, **k), power, "Small_Lamps")
+
+    def candle(self, w, x, z, power=5):
+        """ろうそくの壁灯"""
+        self.glow(pd.candle_bracket(Wall(self.small, self.M, w.o, w.r, w.up), x, z), power, "Small_Lamps")
+
+    def oil(self, m, x, y, z, H=.46, power=5, **k):
+        """台に置く石油ランプ。x, y, z は、家具を置いている m の座標系で"""
+        q = self.small
+        q.R, q.T = m.R, m.T
+        self.glow(m.T + m.R @ np.array(pd.oil_lamp(q, self.M, x, y, z, H, **k)), power, "Small_Lamps")
+        q.world()
+
+    def fill(self, power, size=None, color="#FFF0DC"):
+        """部屋全体を少し起こす、天井への照り返し。小さな灯もここで部品にする"""
+        if self.small.nv:
+            self.put(self.small, "Small_Lamps")
         x0, y0 = np.min(self.poly, 0)
         x1, y1 = np.max(self.poly, 0)
         c = np.array([*self.mid, self.z + self.H - 1.0])
@@ -408,8 +455,8 @@ def boards(M, mat, room, along="y", w=.14):
     return lambda m: planks(m, M[mat], room.x0, room.x1, room.y0, room.y1, room.z, along, w, hole=room.floor_hole)
 
 
-def parquet(M, room, w=.075):
-    return lambda m: herringbone(m, M["herringbone"], room.x0, room.x1, room.y0, room.y1, room.z, w)
+def parquet(M, room, w=.075, mat="floor_parquet_old"):
+    return lambda m: herringbone(m, M[mat], room.x0, room.x1, room.y0, room.y1, room.z, w)
 
 
 def french(room, side, a, b, h, top, mat, name, at, into, angle=0, depth=.20, leaves=2, pane="glass_pane"):

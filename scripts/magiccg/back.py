@@ -8,6 +8,7 @@
 import numpy as np
 
 from . import furniture as fu
+from . import period as pd
 from . import plan as pl
 from . import props as pr
 from . import rooms
@@ -53,18 +54,18 @@ def pantry(M, coll):
     nx, ny = pl.NOOK
     r = Room(M, coll, "Pantry", pl.PANTRY, 900, [(x0, y0), (x1, y0), (x1, y1), (nx, y1), (nx, ny), (x0, ny)])
     S, E, N, NW, NS, Wd = r.sides
-    G = "wood_sage"
+    G = "wood_drab"
     r.door(E, *pl.D_KITCHEN, G)
     r.door(NW, *pl.D_SLIP, G, 2.0, .05, .045)
     r.window(N, *pl.WIN_NORTH1[6], G, 2, (.5,), sill=.07)
     r.window(N, *pl.WIN_NORTH1[7], G, 2, (.36, .70), sill=.07)
     leaf("Door_Pantry", "x", 7.50, *pl.D_KITCHEN, 0, 2.05, 1, "b", ("wood_kit", G), FOUR, 84)
-    r.finish("plaster_kit", dict(h=1.10, mat=G, pitch=.50), None, G, floor=lambda m: (checker(m, M, x0, x1, y0, y1, 0, ("tile_ivory", "tile_brick")), checker(m, M, nx, x0, ny, y1, 0, ("tile_ivory", "tile_brick"))),
+    r.finish("plaster_buff", dict(h=1.22, mat=G, pitch=.40), None, G, floor=lambda m: (checker(m, M, x0, x1, y0, y1, 0, ("tile_brick", "tile_black")), checker(m, M, nx, x0, ny, y1, 0, ("tile_brick", "tile_black"))),
              ceil=None, trim=G)
     m = r.m
     for a, b, c, d in split(x0, x1, y0, y1, pl.WELL1) + [(nx, x0, ny, y1)]:
-        m.poly([(a, d, H), (b, d, H), (b, c, H), (a, c, H)], M["plaster_kit"], .97)
-    well(m, M, pl.WELL1, H, pl.FB, M["plaster_kit"], W)
+        m.poly([(a, d, H), (b, d, H), (b, c, H), (a, c, H)], M["boards_buff"], .97)
+    well(m, M, pl.WELL1, H, pl.FB, M["plaster_buff"], W)
     ya, n, t = pl.STAIR1
     pr.stair(m, M, (x0 + .02, ya, 0), (0, -1, 0), (1, 0, 0), n, pl.FB / n, t, .95, W, .95, string=G, top=.60)
     r.save("Stairs")
@@ -125,11 +126,11 @@ def pantry(M, coll):
     r.save("Table")
     m = r.m
     hooks(s, *S.span(4.75, 6.95), 1.65, 7, 4, ("linen_plain", None, "dress_a", "linen_plain", None, "dress_c", None))
-    fu.radiator(nn, *N.span(5.95, 7.05), .72, .15, "radiator_white", .05)
+    fu.radiator(nn, *N.span(5.95, 7.05), .72, .15, "radiator", .05)
     herbs(m, M, 5.0, 14.9, H - .02, .30, 3)
     r.save("Hooks")
-    r.lamps([("shade", 5.85, 12.6, 1.15), ("shade", 5.85, 9.6, 1.0), ("shade", 3.0, 15.10, .85)], 26)
-    r.fill(14, (2.0, 4.5))
+    r.lamps([("oil", 5.85, 12.6, 1.20), ("oil", 5.85, 9.6, 1.10), ("lantern", 3.0, 15.10, .85)], 28)
+    r.fill(8, (2.0, 4.5))
 
 
 def kitchen_table(m, M, L=1.5, D=.78, H=.78, mat=W):
@@ -144,15 +145,15 @@ def kitchen_table(m, M, L=1.5, D=.78, H=.78, mat=W):
 def linen(M, coll):
     """リネン室：裏階段の途中の、敷布や掛け布をしまう部屋。腰板にまぎれた扉で2階の廊下へ出る"""
     r = Room(M, coll, "Linen", pl.LINEN, 920)
-    G = "wood_white"
+    G = "wood_drab"
     h = pl.F2 + 2.22 - pl.FB
     r.door(r.N, *pl.D_JIB, G, h, .075, .09)
     r.floor_hole = pl.WELL1
     up = pl.SEWING[2] - r.z
     r.door(r.S, *pl.D_SEWING, G, z=up)
-    r.finish("plaster_warm", None, None, G, floor=boards(M, W, r, "y", .13), hole=pl.WELL2, trim=G)
+    r.finish("plaster_buff", dict(h=1.10, mat=G, pitch=.40), None, G, floor=boards(M, "floor_scrub", r, "y", .16), hole=pl.WELL2, trim=G, ceil="boards_buff")
     m = r.m
-    well(m, M, pl.WELL2, r.z + r.H, pl.FS, M["plaster_warm"], W)
+    well(m, M, pl.WELL2, r.z + r.H, pl.FS, M["plaster_buff"], W)
     ya, n, t = pl.STAIR2
     pr.stair(m, M, (r.x0 + .02, ya, r.z), (0, -1, 0), (1, 0, 0), n, (pl.FS - pl.FB) / n, t, .95, W, .95, string=G, top=.62)
     a, b = pl.D_SEWING
@@ -162,8 +163,10 @@ def linen(M, coll):
     r.save("Stairs")
     m = r.m
     e, s = r.E.w, r.S.w
-    rack(e, *r.E.span(8.2, 13.1), (.12, .55, .95, 1.35, 1.75), .46, G, 1, top=2.12)
-    rack(s, *r.S.span(3.6, 6.2), (.12, .55, .95, 1.35, 1.75), .42, G, 2, top=2.12)
+    for a, b, k in ((8.15, 9.95, 3), (11.35, 13.15, 3)):                          # 樫の戸棚と、その間の開いた棚
+        pr.armoire(e, *r.E.span(a, b), 2.30, .50, W, k)
+    rack(e, *r.E.span(10.02, 11.28), (.12, .55, .95, 1.35, 1.75), .46, W, 1, top=2.12)
+    pr.armoire(s, *r.S.span(3.65, 6.15), 2.30, .46, W, 4)
     r.save("Shelves")
     m = r.m
     fu.place(m, 5.95, 11.2, 0, r.z)
@@ -179,21 +182,22 @@ def linen(M, coll):
     fu.superbox(m, (0, 0, .27), (.38, .38, .14), M["linen_plain"], .7, nu=24, nv=10, crown=.4)
     r.put(m, "Table")
     r.m = r.mesh(9)
-    r.lamps([("shade", 5.95, 11.2, .75), ("shade", 5.6, 8.4, .75)], 30)
-    r.fill(18)
+    r.lamps([("oil", 5.95, 11.2, .85), ("oil", 5.6, 8.6, .80)], 30)
+    r.fill(9)
 
 
 def sewing(M, coll):
     """裁縫室：リネン室の手前の小部屋。高い窓の下にミシン、まん中に裁ち台"""
     r = Room(M, coll, "Sewing", pl.SEWING, 940)
-    G = "wood_white"
+    G = "wood_drab"
     r.door(r.N, *pl.D_SEWING, G)
     leaf("Door_Sewing", "y", r.y1, *pl.D_SEWING, r.z, 2.05, -1, "b", (G, G), FOUR, 86)
     r.window(r.S, *pl.WIN_SEWING, G, 2, (.5,), sill=.08)
-    r.finish("plaster_sage", None, None, G, floor=boards(M, W, r, "x", .13), trim=G)
+    r.finish("paper_garret", dict(h=.92, mat=G, pitch=.40), None, G, floor=boards(M, "floor_scrub", r, "x", .16), papered=True, trim=G, ceil="boards_buff")
     m = r.m
     w, e, s = r.W.w, r.E.w, r.S.w
-    rack(w, *r.W.span(5.0, 6.8), (.12, .55, .95, 1.35, 1.75), .40, G, 11, top=2.12)
+    rack(w, *r.W.span(5.0, 6.0), (.12, .55, .95, 1.35, 1.75), .40, W, 11, top=2.12)
+    pr.armoire(w, *r.W.span(6.02, 6.82), 2.12, .42, W, 1)
     for k in range(6):                                                           # 壁に掛けた、色とりどりの糸巻き
         s.rect(-6.85, -5.45, 1.22 + k * .13, 1.235 + k * .13, 0, .07, W, None, .003)
         for j in range(16):
@@ -235,8 +239,8 @@ def sewing(M, coll):
     e.picture(*r.E.span(5.55, 6.05), 1.40, 1.90, "wood_oak", "canvas_birch", .03)
     r.save("Things")
     r.rug(4.85, 6.35, 3.75, 4.65, "rug_hall", True)
-    r.lamps([("shade", 5.55, 5.25, .56)], 30)
-    r.fill(9, (2.2, 2.0))
+    r.lamps([("oil", 5.55, 5.25, .62)], 28)
+    r.fill(6, (2.2, 2.0))
 
 
 def iron(m, M):
@@ -250,14 +254,14 @@ def iron(m, M):
 def stairtop(M, coll):
     """裏階段の上がり口"""
     r = Room(M, coll, "Attic_Landing", pl.STAIRTOP, 940)
-    G = "wood_attic"
+    G = "wood_drab"
     r.door(r.S, *pl.D_GARRET, G, 1.98, .10, .08)
     r.door(r.E, *pl.D_DRYING, G, 1.98, .10, .08)
     r.window(r.N, *pl.WIN_REAR3[1], G, 2, (.5,), case=.08, sill=.07)
     leaf("Door_Garret", "y", r.y0 - .20, *pl.D_GARRET, r.z, 1.98, -1, "b", (G, G), FOUR, 86)
     leaf("Door_Drying", "x", r.x1 + .20, *pl.D_DRYING, r.z, 1.98, 1, "a", (G, G), FOUR, 86)
     r.floor_hole = pl.WELL2
-    r.finish("plaster_attic", dict(h=.95, mat=G, pitch=.55), None, G, floor=boards(M, "wood_attic", r, "y", .16), trim=G)
+    r.finish("plaster_attic", dict(h=1.05, mat=G, pitch=.40), None, G, floor=boards(M, "floor_scrub", r, "y", .17), trim=G, ceil="boards_buff")
     m = r.m
     x = pl.WELL2[1] + .02
     guard(m, M, (x, pl.WELL2[2] + .04), (x, pl.WELL2[3] + .02), r.z)
@@ -272,15 +276,16 @@ def stairtop(M, coll):
     m.lathe([(.11, 0), (.12, .01), (.16, .10), (.165, .11), (.155, .11), (.11, .02), (.001, .02)], M["porcelain"], (-.15, .02, .78), 28)
     m.world()
     r.S.w.picture(*r.S.span(5.2, 5.9), 1.25, 1.80, "wood_oak", "canvas_birch", .035)
+    r.candle(r.E.w, -11.75, 1.50)
     r.save("Furniture")
-    r.lamps([("shade", 5.7, 10.5, .62)], 26)
-    r.fill(9)
+    r.lamps([("lantern", 5.7, 10.5, .70)], 26)
+    r.fill(6)
 
 
 def garret(M, coll):
     """屋根裏部屋：住み込みの使用人の寝室。斜めの天井に、屋根窓が2つ"""
     r = Room(M, coll, "Garret", pl.GARRET, 960)
-    G = "wood_white"
+    G = "wood_drab"
     yf, hw, zc, ww, za, zb = pl.DORMER
     r.door(r.N, *pl.D_GARRET, G, 1.98, .10, .08)
     k = .75
@@ -289,7 +294,7 @@ def garret(M, coll):
     ye = 1.15 + (zc + .35 - 6.5) / k                                         # 屋根窓の天井が、斜めの天井に当たる所
     slope = [(r.y0, top(r.y0)), (y2, r.H), (r.y1, r.H)]
     nich = [(c - hw, c + hw, r.y0, ye) for c in pl.DORMERS]
-    r.finish("paper_garret", None, None, G, floor=boards(M, "wood_attic", r, "x", .16), papered=True, ceil="plaster_attic", trim=G, slope=slope, niches=nich)
+    r.finish("paper_garret", None, None, G, floor=boards(M, "floor_scrub", r, "x", .17), papered=True, ceil="plaster_attic", trim=G, slope=slope, niches=nich)
     m = r.m
     s = Wall(m, M, (0, r.y0, 0), (-1, 0, 0))
     z0 = r.z + top(r.y0)
@@ -320,33 +325,33 @@ def garret(M, coll):
     pr.lantern(m, M, 0, 0, .60)
     r.W.w.m = r.N.w.m = m
     m.world()
-    pr.armoire(r.W.w, 5.95, 7.05, 1.95, .50, "wood_sage")
+    pr.armoire(r.W.w, 5.95, 7.05, 1.95, .50, W)
     r.N.w.picture(5.0, 5.45, 1.35, 1.75, "wood_oak", "canvas_coast", .03)
     fu.place(m, 5.5, 7.70, -90, r.z)
     pr.trunk(m, M, .78, .44, .42, dome=False, seed=3)
     r.save("Furniture")
     r.rug(4.75, 6.15, 5.4, 6.9, "rug_hall")
-    r.lamps([("shade", 5.4, 6.6, .55)], 22)
-    r.fill(8, (2.2, 1.4))
+    r.lamps([("oil", 5.4, 6.6, .62)], 22)
+    r.fill(5, (2.2, 1.4))
 
 
 def drying(M, coll):
     """物干し部屋：雨の日の洗濯物を干す、屋根裏の広い部屋"""
     r = Room(M, coll, "Drying_Room", pl.DRYING, 980)
-    G = "wood_attic"
+    G = "wood_drab"
     r.door(r.W, *pl.D_DRYING, G, 1.98, .10, .08)
     for q in pl.WIN_REAR3[2:]:
         r.window(r.N, *q, G, 2, (.5,), case=.08, sill=.07)
-    r.finish("plaster_attic", None, None, G, floor=boards(M, "wood_attic", r, "x", .17), trim=G, ceil="wood_attic_boards")
+    r.finish("plaster_attic", dict(h=1.05, mat=G, pitch=.40), None, G, floor=boards(M, "floor_scrub", r, "x", .17), trim=G, ceil="wood_attic_boards")
     m = r.m
     for y in np.arange(r.y0 + .6, r.y1, 1.25):                                 # 梁
-        m.box((r.x0, y - .07, r.z + r.H - .20), (r.x1, y + .07, r.z + r.H - .001), M[G], m.jitter(.1), .012)
+        m.box((r.x0, y - .07, r.z + r.H - .20), (r.x1, y + .07, r.z + r.H - .001), M["wood_attic"], m.jitter(.1), .012)
     for x in (r.x0, r.x1):
         for y in np.arange(r.y0 + .6, r.y1, 1.25):
             sx = 1 if x == r.x0 else -1
             if sx > 0 and pl.D_DRYING[0] - .15 < y < pl.D_DRYING[1] + .15:      # 戸口の前には立てない
                 continue
-            m.box((x, y - .06, r.z), (x + sx * .06, y + .06, r.z + r.H - .20), M[G], m.jitter(.1), .008)
+            m.box((x, y - .06, r.z), (x + sx * .06, y + .06, r.z + r.H - .20), M["wood_attic"], m.jitter(.1), .008)
     r.save("Beams")
     m = r.m
     z = r.z + 2.12
@@ -369,14 +374,18 @@ def drying(M, coll):
     basket(m, M, 0, 0, 0, .24, .22)
     fu.place(m, 12.62, 12.3, 180, r.z)
     m.lathe([(.27, 0), (.28, .02), (.31, .42), (.325, .44), (.305, .44), (.27, .05), (.001, .04)], M["tin"], (0, 0, 0), 36)       # 金だらい
+    fu.place(m, 12.50, 10.15, -90, r.z)                                        # 湯を沸かし、アイロンを温めるストーブ
+    pd.stove(m, M, 0, 0, 0, r.H, .92, .19)
+    m.box((-.40, -.45, 0), (.40, .40, .012), M["tile_brick"])
+    pot(m, M, 0, .0, .92, .12, .15, "copper")
     fu.place(m, 12.45, 7.35, 150, r.z)
     pr.trunk(m, M, seed=2)
     fu.place(m, 8.15, 7.30, -20, r.z)
     pr.crate(m, M, .7, .5, .5)
     m.world()
     r.save("Furniture")
-    r.lamps([("shade", 10.3, 10.1, .45)], 38)
-    r.fill(14)
+    r.lamps([("oil", 10.3, 10.1, .60)], 36)
+    r.fill(9)
 
 
 def build(M, coll):

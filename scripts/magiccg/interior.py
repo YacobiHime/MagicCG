@@ -66,14 +66,17 @@ def only(ob, *names):
 
 
 def spare(ob, *names, cast=()):
-    """names の部品にはこの光を当てず、影も落とさせない（灯の光で、灯の器具そのものが白く飛ぶのを防ぐ）。cast の部品は、光を受けずに影だけ落とす"""
+    """names の部品にはこの光を当てず、影も落とさせない（灯の光で、灯の器具そのものが白く飛ぶのを防ぐ）。cast の部品は、光を受けずに影だけ落とす。
+    ob に光のリストを渡すと、同じ組をまとめて使う（Blender で使える組は、1つの場面に64まで）"""
+    obs = ob if isinstance(ob, list) else [ob]
     for kind, parts in (("receiver", (*names, *cast)), ("blocker", names)):
-        c = bpy.data.collections.new("%s_Spare_%s" % (ob.name, kind))
+        c = bpy.data.collections.new("%s_Spare_%s" % (obs[0].name, kind))
         for n in parts:
             c.objects.link(bpy.data.objects[n])
         for q in c.collection_objects:
             q.light_linking.link_state = "EXCLUDE"
-        setattr(ob.light_linking, kind + "_collection", c)
+        for o in obs:
+            setattr(o.light_linking, kind + "_collection", c)
     return ob
 
 

@@ -15,7 +15,7 @@ from .kit import catmull, unit
 from .kitchen import cup, cupboard, leaf, local, plate, pull, turned
 from .parts import Wall, balustrade, flight, globe, scroll, tulip
 
-BOOKS = ("book_navy", "book_green", "book_wine", "book_tan", "book_black", "book_cream", "book_rust", "book_teal", "book_r", "book_y", "book_g", "book_tan", "book_wine", "book_green")
+BOOKS = ("book_navy", "book_green", "book_wine", "book_tan", "book_black", "book_rust", "book_teal", "book_wine", "book_tan", "book_black", "book_green", "book_rust", "book_cream", "book_brown")
 
 
 @contextmanager
@@ -294,14 +294,6 @@ def desk(m, M, W=1.55, D=.80, H=.76, mat="wood_lib", top="leather_green"):
     m.box((-W / 2 + .06, -D / 2 + .07, H), (W / 2 - .06, D / 2 - .07, H + .0015), M[top])
 
 
-def table_lamp(m, M, x, y, z, H=.42, shade="enamel_green", metal="brass"):
-    """笠のある机の灯"""
-    c = (x, y, z)
-    m.lathe([(.075, 0), (.078, .008), (.060, .018), (.020, .030), (.012, .05), (.018, .10), (.010, .14), (.009, H - .12), (.020, H - .11), (.014, H - .06)], M[metal], c, 20)
-    turned(m, [(.055, H), (.060, H - .004), (.120, H - .095), (.150, H - .125), (.153, H - .135), (.147, H - .130), (.055, H - .012)], M[shade], c, 32)
-    globe(m, (x, y, z + H - .085), .030, M["bulb_warm"], 12)
-
-
 def papers(m, M, x, y, z, n=5, seed=0, size=(.21, .29)):
     g = np.random.default_rng(seed)
     for k in range(n):
@@ -492,77 +484,6 @@ def tap(m, M, x, y, z, reach=.12, metal="brass"):
         m.tube([(c[0] - .032, y, z + .108), (c[0] + .032, y, z + .108)], .005, M["porcelain"], sides=6)
 
 
-def basin(w, x, H=.82, W=.62, D=.50, mirror=True):
-    """陶器の洗面台と、上の鏡"""
-    m, M, P = w.m, w.M, w.M["porcelain"]
-    w.on()
-    c = np.array([x, -D / 2 - .02, 0])
-    m.lathe([(.13, 0), (.135, .015), (.105, .05), (.080, .12), (.075, .45), (.095, .62), (.13, H - .12)], P, c + (0, .06, 0), 24)
-    a = np.linspace(0, 2 * np.pi, 49)
-    pw = lambda v, e: np.sign(v) * np.abs(v) ** e
-    o = lambda k, e: np.stack([pw(np.cos(a), e) * W / 2 * k, pw(np.sin(a), e) * D / 2 * k], 1)
-    ring = [(o(.30, .9), H - .17), (o(.80, .7), H - .15), (o(.97, .42), H - .06), (o(1.0, .36), H - .01), (o(.985, .36), H)]
-    dish = [(o(.965, .36), H), (o(.80, .75) - (0, .02), H - .008), (o(.74, .85) - (0, .02), H - .05), (o(.52, 1) - (0, .02), H - .13), (o(.10, 1) - (0, .02), H - .145), (o(.001, 1) - (0, .02), H - .145)]
-    m.grid(np.stack([np.concatenate([p + c[:2], np.full((49, 1), z)], 1) for p, z in ring + dish]), P, None, True)
-    m.lathe([(.020, 0), (.018, .004), (.001, .002)], M["silver"], c + (0, -.02, H - .146), 14)
-    m.world()
-    w.rect(x - W / 2, x + W / 2, H - .02, H + .075, 0, .035, "porcelain", None, .008)
-    w.on()
-    tap(m, M, x, -.075, H - .005)
-    m.lathe([(.032, 0), (.034, .012), (.024, .018), (.001, .016)], M["porcelain"], (x + W * .36, -.09, H), 16)
-    m.world()
-    if mirror:
-        w.loops(x - .27, x + .27, H + .30, H + 1.06, [(0, 0), (0, .022), (.012, .030), (.030, .024), (.036, .010)], "wood_white" if mirror is True else mirror, cap="mirror")
-
-
-def toilet(w, x):
-    """高い水槽と鎖の付いた、昔の水洗便器"""
-    m, M, P = w.m, w.M, w.M["porcelain"]
-    w.on()
-    c = np.array([x, -.40, 0])
-    m.lathe([(.12, 0), (.125, .02), (.095, .06), (.085, .16), (.12, .26), (.175, .34), (.19, .385), (.19, .40), (.165, .40), (.14, .34), (.06, .22), (.001, .20)], P, c, 32)
-    m.box((x - .09, -.30, .10), (x + .09, -.06, .34), P, None, .03)
-    a = np.linspace(0, 2 * np.pi, 41)
-    m.tube(np.stack([x + np.cos(a) * .165, -.40 + np.sin(a) * .185, np.full(41, .415)], 1), .024, M["wood_maho"], sides=8, flat=.55, ref=(0, 0, 1))
-    t = np.linspace(0, 1, 9)
-    m.grid(np.stack([np.stack([x + np.cos(a) * .185 * k, -.155 + .035 * np.ones(41) * 0, .63 + np.sin(a) * .20 * k], 1) for k in t]), M["wood_maho"], None, True)
-    m.world()
-    w.rect(x - .24, x + .24, 1.92, 2.22, .03, .24, "wood_maho", None, .010)
-    w.rect(x - .26, x + .26, 2.22, 2.25, .02, .26, "wood_maho", None, .006)
-    w.on()
-    for s in (-1, 1):
-        m.tube(scroll((x + s * .17, -.12, 1.86), (0, -1, 0), (0, 0, 1), .06, 1.2), .008, M["iron_black"], sides=6)
-    m.tube([(x, -.10, 1.94), (x, -.10, .40)], .021, M["brass"], sides=10)
-    m.tube([(x + .19, -.14, 1.92), (x + .19, -.14, 1.22)], .0025, M["brass"], sides=5)
-    m.lathe([(.006, .09), (.013, .07), (.016, .03), (.010, 0), (.001, -.004)], P, (x + .19, -.14, 1.13), 12)
-    m.lathe([(.05, 0), (.05, .10), (.020, .10), (.020, 0)], M["linen_plain"], (x + .34, -.075, .72), 20)
-    m.world()
-
-
-def tub(m, M, L=1.72, W=.76, H=.60, water=True):
-    """猫脚の浴槽（長い向きが X、蛇口は +X の端）"""
-    a = np.linspace(0, 2 * np.pi, 65)
-    pw = lambda v, e: np.sign(v) * np.abs(v) ** e
-    o = lambda k, z, s=0.0: np.stack([pw(np.cos(a), .72) * (L / 2 * k - s), pw(np.sin(a), .72) * (W / 2 * k - s), np.full(65, z) + (np.where(np.cos(a) < 0, .06, 0) * np.abs(np.cos(a)) ** 2 if z > H - .05 else 0)], 1)
-    m.grid(np.stack([o(.10, .15), o(.66, .15), o(.80, .19), o(.88, .30), o(.94, .45), o(.985, H - .02)]), M["enamel_cream"], None, True)
-    m.grid(np.stack([o(.955, H - .012), o(.90, .45), o(.84, .30), o(.74, .215), o(.55, .19), o(.001, .185)]), M["enamel_white"], None, True)
-    m.tube(o(.975, H - .004), .020, M["enamel_white"], sides=9)
-    if water:
-        q = o(.895, .43)[:-1]
-        m.add(q, [tuple(range(64))], M["water"])
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            d = unit((sx * .6, sy, 0))
-            cabriole(m, (sx * L * .30, sy * W * .27, .20), (sx * L * .33, sy * W * .37, 0), .035, .020, M["brass_old"], .03, d)
-    x = L / 2 - .02
-    for s in (-1, 1):
-        m.tube([(x + .04, s * .07, 0), (x + .04, s * .07, H + .10)], .010, M["brass"], sides=8)
-        m.lathe([(.020, 0), (.022, .02), (.012, .03)], M["brass"], (x + .04, s * .07, H + .09), 12)
-        m.tube([(x + .04, s * .07 - .03, H + .125), (x + .04, s * .07 + .03, H + .125)], .006, M["porcelain"], sides=6)
-    m.tube([(x + .04, -.07, H + .06), (x + .04, .07, H + .06)], .012, M["brass"], sides=8)
-    m.tube(catmull([(x + .04, 0, H + .06), (x - .04, 0, H + .10), (x - .12, 0, H + .08), (x - .13, 0, H + .04)], 5), .013, M["brass"], sides=9)
-
-
 def towel_rail(w, x0, x1, z, towels=2, seed=0, mats=("linen_plain", "linen")):
     """壁の棒に掛けたタオル"""
     m, M = w.m, w.M
@@ -704,7 +625,7 @@ def garment(m, M, x, y, z, mat, L=1.0, W=.40, turn=0.0, seed=0):
 
 
 def vanity(m, M, W=1.10, D=.46, H=.74, mat="wood_maho"):
-    """三面鏡の化粧台（正面 -Y）"""
+    """楕円の鏡を立てた、猫脚の化粧台（正面 -Y）"""
     b = M[mat]
     m.box((-W / 2, -D / 2, H - .03), (W / 2, D / 2, H), b, None, .008)
     m.box((-W / 2 + .02, -D / 2 + .02, H - .17), (W / 2 - .02, D / 2, H - .03), b)
@@ -715,10 +636,17 @@ def vanity(m, M, W=1.10, D=.46, H=.74, mat="wood_maho"):
     for sx in (-1, 1):
         for sy in (-1, 1):
             cabriole(m, (sx * (W / 2 - .06), sy * (D / 2 - .05), H - .16), (sx * (W / 2 - .02), sy * (D / 2 - .02), 0), .030, .015, b, .03, (sx, sy, 0))
-    for rz, x, y, w0, h1 in ((0, 0, D / 2 - .05, .46, .72), (-32, -.37, D / 2 - .115, .28, .60), (32, .37, D / 2 - .115, .28, .60)):
-        with front(m, M, (x, y, H), rz) as w:
-            w.rect(-w0 / 2, w0 / 2, .03, h1, -.02, 0, mat, None, .004)
-            w.loops(-w0 / 2, w0 / 2, .03, h1, [(0, 0), (.004, .012), (.022, .012), (.030, .002)], mat, cap="mirror")
+    for sx in (-1, 1):                                            # 小引き出しと、楕円の鏡を受ける柱
+        m.box((sx * W * .36 - .115, D / 2 - .23, H), (sx * W * .36 + .115, D / 2 - .02, H + .12), b, None, .005)
+        with front(m, M, (sx * W * .36, D / 2 - .23, H)) as w:
+            leaf(w, -.10, .10, .015, .105, 0, mat, knob=[(0, .06)])
+        m.lathe([(.018, 0), (.020, .02), (.011, .035), (.016, .16), (.010, .24), (.016, .30), (.010, .36), (.013, .52), (.020, .55), (.001, .60)], b, (sx * .275, D / 2 - .08, H), 12)
+    with local(m, (0, D / 2 - .08, H + .38), 0, 84):              # 傾けられる楕円の鏡
+        t = np.linspace(0, 2 * np.pi, 49)
+        P = lambda k, z: np.stack([np.cos(t) * (.225 + k), np.sin(t) * (.315 + k), np.full(49, z)], 1)
+        m.grid(np.stack([P(.030, -.012), P(.032, .008), P(.016, .022), P(.0, .012)]), b, None, True)
+        m.add(P(.002, .013)[:-1], [tuple(range(48))], M["mirror"])
+        m.add(P(.030, -.012)[:-1], [tuple(range(48))[::-1]], b, .7)
     g = np.random.default_rng(5)
     for k, (x, y, r, h) in enumerate(((-.42, -.05, .020, .10), (-.36, -.12, .016, .07), (.38, -.08, .024, .08), (.30, -.13, .014, .12), (.44, .02, .018, .09))):
         m.lathe([(r, 0), (r * 1.05, h * .5), (r * .35, h * .72), (r * .35, h * .82), (r * .55, h * .86), (r * .5, h), (.001, h * 1.03)], M[("glass_jar", "porcelain", "brass", "glass_jar", "silver")[k]], (x, y, H), 14, g.uniform(.8, 1.1))
@@ -849,7 +777,7 @@ def cue_rack(w, x, n=6, mat="wood_maho"):
     w.m.world()
 
 
-def billiard_lamp(m, M, x, y, zc, drop, L=1.5, n=3):
+def billiard_lamp(m, M, x, y, zc, drop, L=1.5, n=3, shade="oil_shade_green"):
     """撞球台の上の、笠が並ぶ灯（長い向きが X）"""
     z = zc - drop
     for s in (-1, 1):
@@ -859,31 +787,15 @@ def billiard_lamp(m, M, x, y, zc, drop, L=1.5, n=3):
     for k in range(n):
         c = (x + (k - (n - 1) / 2) * L / n * 1.05, y, z)
         m.tube([(c[0], y, z + .26), (c[0], y, z + .16)], .008, M["brass"], sides=7)
-        turned(m, [(.030, .17), (.050, .16), (.150, .05), (.205, 0), (.205, -.008), (.198, -.004)], M["enamel_green"], c, 36)
-        turned(m, [(.198, -.004), (.145, .044), (.045, .150), (.001, .155)], M["enamel_white"], c, 36)
-        globe(m, (c[0], y, z + .05), .034, M["bulb_warm"], 12)
+        turned(m, [(.030, .17), (.050, .16), (.150, .05), (.205, 0), (.205, -.008), (.198, -.004)], M[shade], c, 36)
+        turned(m, [(.198, -.004), (.145, .044), (.045, .150), (.001, .155)], M["gas_shade"], c, 36)
+        globe(m, (c[0], y, z + .05), .026, M["flame"], 12)
 
 
 def decanter(m, M, x, y, z, H=.22, fill="tea"):
     m.lathe([(.040, 0), (.045, .01), (.048, H * .35), (.030, H * .58), (.014, H * .68), (.013, H * .84), (.020, H * .87)], M["glass_jar"], (x, y, z), 20)
     m.lathe([(.036, .006), (.043, .012), (.044, H * .30), (.001, H * .30)], M[fill], (x, y, z), 16)
     m.lathe([(.010, H * .85), (.020, H * .90), (.022, H * .96), (.012, H), (.001, H)], M["glass_jar"], (x, y, z), 12)
-
-
-def club_chair(m, M, mat="leather", W=.86, D=.86):
-    """革張りの、どっしりした一人掛け"""
-    c = M[mat]
-    m.box((-W / 2 + .05, -D / 2 + .06, .08), (W / 2 - .05, D / 2 - .06, .26), c, .75, .02)
-    superbox(m, (0, -.06, .36), (W - .32, D - .20, .22), c, .22, nu=32, nv=12, crown=.35)
-    for s in (-1, 1):
-        superbox(m, (s * (W / 2 - .09), -.03, .34), (.19, D - .08, .54), c, .30, nu=32, nv=12)
-        m.lathe([(.028, 0), (.034, .02), (.030, .08)], M["wood_black"], (s * (W / 2 - .10), -D / 2 + .12, 0), 12)
-        m.lathe([(.028, 0), (.034, .02), (.030, .08)], M["wood_black"], (s * (W / 2 - .10), D / 2 - .12, 0), 12)
-    with local(m, (0, D / 2 - .15, .30), 0, -9):
-        superbox(m, (0, 0, .28), (W - .04, .24, .66), c, .30, nu=32, nv=12)
-        for i in range(2):
-            for k in range(3):
-                globe(m, ((k - 1) * .19, -.115, .28 + i * .16), .011, c, 8)
 
 
 def trunk(m, M, W=.95, D=.52, H=.52, mat="leather", dome=True, seed=0):
@@ -1037,7 +949,7 @@ def birdcage(m, M, r=.19, H=.52, metal="brass_old"):
     m.tube([(-r * .8, 0, H * .32), (r * .8, 0, H * .32)], .006, M["wood_oak"], sides=6)
 
 
-def dress_form(m, M, mat="linen"):
+def dress_form(m, M, mat="curtain_linen"):
     """仕立て用の人台"""
     a = np.linspace(0, 2 * np.pi, 33)
     R = [(.045, .055, 1.50), (.05, .055, 1.44), (.10, .06, 1.42), (.185, .095, 1.36), (.18, .12, 1.22), (.135, .10, 1.04), (.17, .13, .90), (.18, .14, .80), (.17, .13, .78)]
@@ -1174,32 +1086,6 @@ def spiral(m, M, c, z0, z1, r=.72, a0=0.0, turn=1.0, sign=1, mat="wood_oak", iro
     rail = [P(A(k), r - .025, z0 + h * (k + .5) + .92) for k in np.linspace(.5, n - .5 + .4, 60)]
     m.tube(rail, .019, M["brass_old"], sides=9)
     return A(n)
-
-
-def shelf_things(w, x0, x1, z, D, seed=0):
-    """棚に並べた、びん・箱・壺などの雑多なもの"""
-    g = np.random.default_rng(seed)
-    x = x0 + .05
-    w.on()
-    m, M = w.m, w.M
-    while x < x1 - .08:
-        k, s = g.integers(5), g.uniform(.8, 1.2)
-        c = (x + .05 * s, -D * .5, z)
-        if k == 0:
-            m.lathe([(.035 * s, 0), (.042 * s, .04), (.030 * s, .10 * s), (.018, .13 * s), (.022, .15 * s)], M[("stoneware", "enamel_green", "porcelain")[g.integers(3)]], c, 18)
-        elif k == 1:
-            m.box((x, -D * .8, z), (x + .13 * s, -D * .2, z + .09 * s), M[("wood_oak", "leather", "book_teal")[g.integers(3)]], None, .004)
-        elif k == 2:
-            m.lathe([(.032 * s, 0), (.034 * s, .10 * s), (.014, .13 * s), (.014, .16 * s)], M["glass_jar"], c, 16)
-        elif k == 3:
-            m.world()
-            books(w, x, min(x + .16, x1), z, .22, D, int(g.integers(999)), .02, 1.0)
-            w.on()
-            x += .06
-        else:
-            globe(m, (c[0], c[1], z + .045), .045, M[("globe_map", "brass_old")[g.integers(2)]], 14)
-        x += .13 * s + g.uniform(.03, .10)
-    m.world()
 
 
 def rolled(m, M, a, b, r=.09, mat="rug_red"):
