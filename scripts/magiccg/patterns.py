@@ -642,35 +642,46 @@ def zodiac(name, ground, gold, px=768, seed=2):
 
 
 def portrait(name, hair, dress, collar, seed=0, W=300, H=390, bun=True, skin="#D9B596"):
-    """古い肖像画：暗い背景に、窓の光を受けた半身。顔だちは描き込まず、筆の跡でぼかす"""
+    """古い肖像画：暗い背景に、窓の光を受けた半身。顔だちは筆の跡でぼかす"""
     rng = np.random.default_rng(seed)
     X, Y = np.meshgrid(np.linspace(0, 1, W), np.linspace(0, 1, H))
     y = Y * H / W
     a = lerp(hexc("#1E1710"), hexc("#5A4630"), step(np.hypot(X - .30, y - .45), .75, .05))
     e = lambda cx, cy, rx, ry, s=.08: step(np.hypot((X - cx) / rx, (y - cy) / ry), 1 + s, 1 - s)
     light = np.clip(1.12 - .9 * (X - .30), .45, 1.25)[..., None]
-    body = np.maximum(e(.50, 1.36, .43, .58), e(.50, .86, .145, .16)) * (y > .72)
+    body = np.maximum(e(.50, 1.30, .45, .60), e(.50, .82, .150, .16)) * (y > .69)
     fold = .82 + .36 * fbm(H, W, rng, 7, 3)[..., None]
     a = a * (1 - body[..., None]) + hexc(dress) * light * fold * body[..., None]
     if bun:
-        a = lerp(a, hexc(hair) * .8, np.maximum(e(.51, .43, .175, .215), e(.60, .33, .10, .09)))
-    else:
-        a = lerp(a, hexc(hair) * .8, e(.50, .44, .165, .20))
-    neck = e(.50, .74, .074, .17)
-    a = a * (1 - neck[..., None]) + hexc(skin) * .78 * light * neck[..., None]
-    f = e(.488, .515, .118, .165, .05)
-    sh = 1.10 - .55 * step(X, .50, .61) - .10 * step(y, .58, .68)
+        a = lerp(a, hexc(hair) * .8, np.maximum(e(.51, .44, .180, .215), e(.60, .32, .10, .09)))
+    else:                                                        # 紳士：上着の襟と白いシャツ、蝶結びのタイ
+        a = lerp(a, hexc(hair) * .8, e(.50, .45, .155, .19))
+        v = (y > .74) & (np.abs(X - .5) < np.clip(1.10 - y, 0, .3) * .34)
+        a = lerp(a, hexc(collar) * .88, v * 1.0)
+        a = lerp(a, hexc(dress) * .55, np.maximum(e(.455, .800, .045, .024), e(.545, .800, .045, .024)))
+    neck = e(.50, .71, .078, .12) * ((y < .77) | bun)
+    a = a * (1 - neck[..., None]) + hexc(skin) * .74 * light * neck[..., None]
+    f = e(.490, .515, .120, .160, .05)
+    sh = 1.08 - .55 * step(X, .50, .61) - .10 * step(y, .58, .68)
     a = a * (1 - f[..., None]) + hexc(skin) * sh[..., None] * f[..., None]
-    for x in (.445, .528):                                       # 目もとと口もとの影
-        a = lerp(a, hexc(hair) * .5, e(x, .512, .021, .010, .5) * .72)
-        a = lerp(a, hexc(hair) * .6, e(x, .484, .030, .006, .5) * .55)
-    a = lerp(a, hexc(skin) * .62, e(.497, .552, .009, .028, .7) * .50)
-    a = lerp(a, hexc("#8A4638"), e(.488, .612, .026, .008, .6) * .70)
-    top = np.abs(np.hypot((X - .49) / .150, (y - .53) / .215) - 1) < .16
-    a = lerp(a, hexc(hair), (top & (y < .47)) * 1.0)
-    c = step(np.abs(y - .845 - .10 * np.cos((X - .5) * 9)), .030, .018) * (np.abs(X - .5) < .155)
-    a = lerp(a, hexc(collar) * .92, c)
-    a = lerp(a, hexc("#C9A24A"), e(.50, .93, .016, .020))
+    for k, x in enumerate((.440, .530)):                         # 目もと・鼻すじ・口もと
+        a = lerp(a, hexc(skin) * .66, e(x, .507, .032, .022, .5) * .55)
+        a = lerp(a, hexc("#2A1C14"), e(x, .512, .020, .0085, .4) * .85)
+        a = lerp(a, hexc("#EFE6D2"), e(x + .012, .512, .006, .005, .5) * .5)
+        a = lerp(a, hexc(hair) * .6, e(x, .478, .032, .007, .5) * .70)
+        a = lerp(a, hexc("#C0604A"), e(x + (-.018, .014)[k], .572, .028, .024, .9) * .30)
+    a = lerp(a, hexc(skin) * .60, e(.507, .545, .008, .040, .8) * .50)
+    a = lerp(a, hexc(skin) * .50, e(.490, .583, .020, .007, .7) * .55)
+    if bun:
+        a = lerp(a, hexc("#8A3A32"), e(.488, .622, .027, .009, .5) * .80)
+        c = step(np.abs(y - .795 - .10 * np.cos((X - .5) * 9)), .030, .018) * (np.abs(X - .5) < .155)
+        a = lerp(a, hexc(collar) * .92, c)
+        a = lerp(a, hexc("#C9A24A"), e(.50, .885, .016, .020))
+    else:                                                        # ひげ
+        a = lerp(a, hexc(hair) * .85, np.maximum(e(.490, .645, .095, .055, .15) * (y > .600), e(.490, .605, .050, .013, .4)) * .95)
+        a = lerp(a, hexc("#7A3A32"), e(.488, .626, .020, .006, .6) * .70)
+    top = (np.abs(np.hypot((X - .49) / .150, (y - .53) / .215) - 1) < .16) | (y < .415 + .10 * np.abs(X - .49)) & (e(.490, .515, .125, .165, .05) > .5)
+    a = lerp(a, hexc(hair) * .9, (top & (y < (.50 if bun else .47))) * 1.0)
     a = strokes(a, 1500, W * .008, rng, .9, .035, 2.2, .5)
     a = strokes(a, 2600, W * .0045, rng, .4, .045, 2.0, .9)
     a = (a * 2 + sum(np.roll(a, v, k) for v in (-1, 1) for k in (0, 1))) / 6      # 古い絵の具の、なじんだ境目
