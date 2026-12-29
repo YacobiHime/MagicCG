@@ -264,11 +264,13 @@ def canvas(name, img, gain=1.0):
 
 
 # ------------------------------------------------------------------ ガラスと光
-def pane(name, tint=(.93, .95, .97), rough=.01, ior=1.45, haze=0.0):
-    """薄い板ガラス（光は通し、浅い角度で映り込む）"""
+def pane(name, tint=(.93, .95, .97), rough=.01, ior=1.45, haze=0.0, vessel=False):
+    """薄い板ガラス（光は通し、浅い角度で映り込む）。vessel=True は器やほや。内側の面の全反射で、ふちが黒くなるのを防ぐ"""
     m, t = new_mat(name)
     lp = t.N.new("ShaderNodeLightPath")
     f = t.math("MULTIPLY", t.n("ShaderNodeFresnel", IOR=ior).outputs[0], t.math("SUBTRACT", 1.0, lp.outputs["Is Shadow Ray"]))
+    if vessel:
+        f = t.math("MULTIPLY", f, t.math("SUBTRACT", 1.0, t.N.new("ShaderNodeNewGeometry").outputs["Backfacing"]))
     mx = t.N.new("ShaderNodeMixShader")
     t.set(mx.inputs[0], f)
     t.set(mx.inputs[1], t.n("ShaderNodeBsdfTransparent", Color=tint).outputs[0])
@@ -608,7 +610,7 @@ def build():
     M["oil_shade_green"] = opal("Lamp_Oil_Shade_Green", "#2E5A42", .50, "#5E9A62")
     M["flame"] = opal("Lamp_Flame", "#FFD28A", 8.0, "#FFC062")
     # ガラスと光
-    M["glass_jar"] = pane("Glass_Jar", (.88, .93, .92))
+    M["glass_jar"] = pane("Glass_Jar", (.94, .96, .94), vessel=True)
     M["glass_pane"] = pane("Glass_Pane")
     M["glass_clock"] = pane("Glass_Clock", (.55, .50, .48))
     M["glass_dark"] = pane("Glass_Transom", (.30, .30, .34), haze=.25)
